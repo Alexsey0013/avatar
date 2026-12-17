@@ -12,6 +12,13 @@ contextBridge.exposeInMainWorld('voxDesktop', {
   getWindowScale: () => ipcRenderer.invoke('window:get-scale'),
   setWindowScale: (factor) => ipcRenderer.invoke('window:set-scale', factor),
   getDesktopSources: (types) => ipcRenderer.invoke('desktop:get-sources', types),
+  startProcessAudio: (sourceId) => ipcRenderer.invoke('desktop:process-audio-start', sourceId),
+  stopProcessAudio: () => ipcRenderer.invoke('desktop:process-audio-stop'),
+  onProcessAudioChunk: (callback) => {
+    const listener = (_event, chunk) => callback(chunk);
+    ipcRenderer.on('desktop:process-audio-chunk', listener);
+    return () => ipcRenderer.removeListener('desktop:process-audio-chunk', listener);
+  },
   sampleDesktopLuma: () => ipcRenderer.invoke('desktop:sample-luma'),
   openPrivacySettings: () => ipcRenderer.invoke('shell:open-privacy-settings'),
   onPositionSettled: (callback) => {

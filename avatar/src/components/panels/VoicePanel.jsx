@@ -16,6 +16,7 @@ export function VoicePanel({
   onAudioSourceChange,
   setAudioFile,
   windowSourceId,
+  windowCaptureScope,
   setWindowSourceId,
   audioStatus,
   audioError,
@@ -128,6 +129,15 @@ export function VoicePanel({
             options={windowOptions}
             placeholder="Select a window…"
           />
+          {windowCaptureScope === 'app' && (
+            <p className="panel-hint">Listening only to this app (and its helper processes).</p>
+          )}
+          {windowCaptureScope === 'system' && (
+            <p className="panel-hint">
+              This app’s audio can’t be separated here, so the avatar hears all PC audio — the same
+              as Device output.
+            </p>
+          )}
         </>
       )}
 

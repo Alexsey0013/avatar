@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatAudioCaptureError } from '../lib/audioCaptureCopy';
 import { getDesktopApi } from '../lib/desktopMode';
-import { captureDesktopSource, captureSystemLoopback } from '../lib/electronAudio';
+import { captureAppAudio, captureDesktopSource, captureSystemLoopback } from '../lib/electronAudio';
 import { resolveWindowSourceId } from '../lib/windowSource';
 import { useAudioAnalyser } from './useAudioAnalyser';
 
@@ -26,6 +26,9 @@ export function useAudioSource(sourceId, audioFile = null, options = {}) {
   onWindowSourceResolvedRef.current = onWindowSourceResolved;
   const [status, setStatus] = useState('idle');
   const [error, setError] = useState(null);
+  /** 'app' = only the picked window's app; 'system' = fell back to all PC audio. */
+  const [windowCaptureScope, setWindowCaptureScope] = useState(null);
+  const stopAppAudioRef = useRef(null);
   const audioContextRef = useRef(null);
   const mediaStreamRef = useRef(null);
   const sourceNodeRef = useRef(null);
@@ -36,6 +39,11 @@ export function useAudioSource(sourceId, audioFile = null, options = {}) {
 
   const cleanup = useCallback(async () => {
     detach();
+
+    if (stopAppAudioRef.current) {
+      stopAppAudioRef.current();
+      stopAppAudioRef.current = null;
+    }
 
     if (sourceNodeRef.current) {
       try {
@@ -72,6 +80,7 @@ export function useAudioSource(sourceId, audioFile = null, options = {}) {
   const start = useCallback(async () => {
     await cleanup();
     setError(null);
+    setWindowCaptureScope(null);
 
     if (sourceId === 'none') {
       setStatus('idle');
@@ -116,9 +125,18 @@ export function useAudioSource(sourceId, audioFile = null, options = {}) {
           // Save the new id; the next start keeps it because it is now current.
           onWindowSourceResolvedRef.current?.(windowId);
         }
-        stream = await captureDesktopSource(windowId);
-        for (const track of stream.getVideoTracks()) {
-          track.stop();
+        const appAudio = await captureAppAudio(windowId);
+        if (appAudio.stream) {
+          stream = appAudio.stream;
+          stopAppAudioRef.current = appAudio.stop;
+          setWindowCaptureScope('app');
+        } else {
+          // Could not isolate the app: this hears the whole PC, and the panel says so.
+          stream = await captureDesktopSource(windowId);
+          for (const track of stream.getVideoTracks()) {
+            track.stop();
+          }
+          setWindowCaptureScope('system');
         }
       } else if (sourceId === 'file') {
         if (!audioFile) {
@@ -181,6 +199,7 @@ export function useAudioSource(sourceId, audioFile = null, options = {}) {
     speaking,
     status,
     error,
+    windowCaptureScope,
     restart: start,
   };
 }

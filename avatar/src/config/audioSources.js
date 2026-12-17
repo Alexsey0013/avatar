@@ -48,7 +48,7 @@ const desktopOptions = [
     id: 'window',
     label: 'Pick app window',
     description:
-      'Choose a specific window (Chrome tab, Discord, etc.) when you only want one app’s audio.',
+      'Choose an app window (Claude, Discord, etc.) — only that app’s audio drives lip sync. Needs Windows 11 or Windows build 20348+; otherwise it hears all PC audio and says so.',
     requiresPermission: true,
   },
   {

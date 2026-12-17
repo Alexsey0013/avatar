@@ -130,7 +130,15 @@ export function AvatarStage() {
 
   const desktopApi = getDesktopApi();
 
-  const { level, levelRef, speaking, status: audioStatus, error: audioError, restart } = useAudioSource(
+  const {
+    level,
+    levelRef,
+    speaking,
+    status: audioStatus,
+    error: audioError,
+    windowCaptureScope,
+    restart,
+  } = useAudioSource(
     audioSourceId,
     audioFile,
     {
@@ -1085,6 +1093,7 @@ export function AvatarStage() {
               onAudioSourceChange={handleAudioSourceChange}
               setAudioFile={setAudioFile}
               windowSourceId={windowSourceId}
+              windowCaptureScope={windowCaptureScope}
               setWindowSourceId={(id, name) => {
                 setWindowSourceId(id);
                 setWindowSourceName(name);

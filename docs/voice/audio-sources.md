@@ -15,7 +15,7 @@ This is the full reference for every lip-sync input. Mouth shapes themselves are
 | Option | id | Description |
 | :--- | :--- | :--- |
 | **Device output (auto)** | `system` | **Default.** Captures what your speakers play (loopback). Best for music, videos, local LLMs talking through the OS mixer. |
-| **Pick app window** | `window` | Choose a specific window/screen from the **Window or screen** list, then wait until status reads **Capturing (local)**. |
+| **Pick app window** | `window` | Choose a specific window/screen from the **Window or screen** list, then wait until status reads **Capturing (local)**. On Windows 11 (build 20348+) only that app's audio is used, including its helper processes; the panel says *Listening only to this app*. Otherwise it falls back to all PC audio and says so. |
 | **Microphone** | `microphone` | Your default input device. |
 | **Audio file** | `file` | Pick a local audio file; it plays into the analyser. |
 | **Off** | `none` | Lip sync disabled; green live dot hidden. |

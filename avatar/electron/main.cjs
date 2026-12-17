@@ -50,6 +50,7 @@ const {
   readThumbnail,
   writeThumbnail,
 } = require('./thumbnails.cjs');
+const { createProcessAudio } = require('./process-audio.cjs');
 
 const WINDOW_STATE_FILE = 'window-state.json';
 const DEFAULT_WIDTH = 420;
@@ -650,6 +651,30 @@ ipcMain.handle('desktop:get-sources', async (_event, types = ['window', 'screen'
   return sources.map(({ id, name }) => ({ id, name }));
 });
 
+// "Pick app window" audio: Chromium's window capture is whole-system loopback
+// on Windows, so capture the picked window's app here instead (see
+// process-audio.cjs). PCM goes back to the window that asked for it.
+const processAudio = createProcessAudio();
+const processAudioSenders = new WeakSet();
+
+ipcMain.handle('desktop:process-audio-start', async (event, sourceId) => {
+  assertTrustedDesktopSender(event);
+  const sender = event.sender;
+  const result = await processAudio.start(sourceId, (chunk) => {
+    if (!sender.isDestroyed()) sender.send('desktop:process-audio-chunk', chunk);
+  });
+  if (result.ok && !processAudioSenders.has(sender)) {
+    processAudioSenders.add(sender);
+    sender.once('destroyed', () => processAudio.stop());
+  }
+  return result;
+});
+
+ipcMain.handle('desktop:process-audio-stop', (event) => {
+  assertTrustedDesktopSender(event);
+  processAudio.stop();
+});
+
 /**
  * Sample luminance of the desktop near the window (not under our chrome),
  * so the glass bar can follow light vs dark pages behind the overlay.
@@ -1065,6 +1090,7 @@ app.whenReady().then(async () => {
 });
 
 app.on('before-quit', () => {
+  processAudio.stop();
   void stopAgentBus();
 });
 

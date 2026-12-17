@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Pick app window now hears only that app on Windows** — Chromium's window capture is whole-system loopback on Windows, so a picked Claude window still lip-synced to a Zoom call or YouTube. The main process now finds the window's app (`window:<HWND>:0` → owning process → topmost parent with the same executable) and captures it with WASAPI process loopback, including child processes, via [`loopback-capture`](https://github.com/WerdoxDev/loopback-capture) (MIT, prebuilt N-API addon). PCM goes to the window over IPC and into a `MediaStreamTrackGenerator`, so lip sync is unchanged. Needs Windows build 20348+ (Windows 11). When the app cannot be isolated (older Windows, process not found, module missing) the old capture is used and Gear → **Voice** says it now hears all PC audio.
+
 ### Changed
 
 - **Window audio source survives app restarts** — Gear → **Voice** → window now saves the window title (`windowSourceName`) next to its id. Window ids change whenever the captured app restarts, so on start the avatar looks the window up again: same id → same title → same app name (the part after the last ` - `, so `New chat - Claude` still finds Claude). Nothing found keeps the old behaviour.
