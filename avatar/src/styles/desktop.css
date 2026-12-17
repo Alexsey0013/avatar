@@ -22,11 +22,16 @@ html.vox-desktop .avatar-stage {
   padding-top: 8px;
 }
 
+/* Dragged by useWindowDrag, not a CSS drag region: a drag region would
+   swallow the double-click that starts a Claude call. */
 html.vox-desktop .avatar-hover-area {
   margin: 0 auto;
-  -webkit-app-region: drag;
-  app-region: drag;
   cursor: grab;
+  user-select: none;
+}
+
+html.vox-desktop .avatar-hover-area--dragging {
+  cursor: grabbing;
 }
 
 html.vox-desktop.vox-desktop-windowed,

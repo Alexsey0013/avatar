@@ -9,6 +9,7 @@ import {
   isHoloFieldPending,
 } from '../../lib/holoField';
 import { getDesktopApi, isDesktopMode } from '../../lib/desktopMode';
+import { CLAUDE_CALL_HINT_MS, claudeCallHint } from '../../lib/claudeCallHint';
 import { BarCommandMenu } from '../ui/BarCommandMenu';
 import { WindowScaleMenu } from '../ui/WindowScaleMenu';
 import { LiveDot } from './LiveDot';
@@ -37,6 +38,26 @@ export function AvatarStageShell({
 }) {
   const { barHeight, canvasOverflowTop, canvasOverflowSide } = STAGE;
   const desktopMode = isDesktopMode();
+  const [callHint, setCallHint] = useState(null);
+
+  // Double-click on the avatar toggles a Claude voice call in the main
+  // process; only a failure needs words.
+  useEffect(() => {
+    const desktop = getDesktopApi();
+    if (!desktop?.onClaudeCallResult) return undefined;
+    let timer = null;
+    const unsubscribe = desktop.onClaudeCallResult((result) => {
+      const hint = claudeCallHint(result);
+      if (!hint) return;
+      setCallHint(hint);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setCallHint(null), CLAUDE_CALL_HINT_MS);
+    });
+    return () => {
+      unsubscribe();
+      window.clearTimeout(timer);
+    };
+  }, []);
   // A custom-folder environment is read from disk only once selected, so its
   // image arrives a moment after the selection does. Rather than blank the
   // stage for that moment, hold the last background that was ready — glow
@@ -132,6 +153,12 @@ export function AvatarStageShell({
       </div>
 
       <div className="avatar-stage-canvas">{children}</div>
+
+      {callHint && (
+        <div className="avatar-call-hint" role="status">
+          {callHint}
+        </div>
+      )}
 
       <div className="avatar-glass-bar-wrap" ref={commandMenuRef}>
         <div className={`avatar-glass-bar ${desktopMode ? 'avatar-glass-bar--desktop' : ''}`}>

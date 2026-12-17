@@ -38,7 +38,7 @@ Glass **bar** at the bottom: drag handle (line), **window scale**, optional gree
 
 ### Move the window
 
-- Drag the **horizontal glass line**.
+- Drag the **horizontal glass line** or the avatar itself.
 - Or open **Settings** and use the **3×3 snap pad** to jump to a screen position.
 
 ### Window scale (desktop)
@@ -426,4 +426,5 @@ Persistence details: [User settings](user-settings.md).
 
 - Settings → **Animation hotkeys** binds keys to clips; they fire while the AVATAR window has focus (see [User settings](user-settings.md#motion-deck-motiondeck)). Nothing is bound out of the box, and there is still no OS-wide hotkey — every other action is pointer-driven.  
 - Click outside a drawer/menu (or blur the window on desktop) to dismiss menus.  
-- The 3D canvas does not steal drag — move via the glass bar.
+- Drag the avatar or the glass bar to move the window.  
+- **Double-click the avatar** (Windows) to start a voice call in the Claude desktop app (**Talk to Claude**), and again to end it. Claude may stay minimized; the focus comes back to the window you were in. If Claude is not open, or its call button is not on screen, a short hint says so and nothing is pressed.

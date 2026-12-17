@@ -51,6 +51,7 @@ import { revokeEnvironmentThumbnailUrls } from '../lib/environmentThumbnails';
 import { resolveLiveDotMode } from '../lib/liveDot';
 import { VrmAvatar } from './avatar/VrmAvatar';
 import { AvatarStageShell } from './avatar/AvatarStageShell';
+import { useWindowDrag } from '../hooks/useWindowDrag';
 import { CameraController } from './ui/CameraController';
 import { GlassDrawer } from './ui/GlassDrawer';
 import { Divider } from './ui/PanelPrimitives';
@@ -83,6 +84,7 @@ export function AvatarStage() {
   const [avatarReady, setAvatarReady] = useState(false);
   const [overlayMode, setOverlayMode] = useState(true);
   const hoverAreaRef = useRef(null);
+  useWindowDrag(hoverAreaRef);
   const [openAccordion, setOpenAccordion] = useState('avatars');
   const [openPanel, setOpenPanel] = useState(null);
   const [commandMenuOpen, setCommandMenuOpen] = useState(false);

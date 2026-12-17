@@ -51,6 +51,7 @@ const {
   writeThumbnail,
 } = require('./thumbnails.cjs');
 const { createProcessAudio } = require('./process-audio.cjs');
+const { createClaudeCall } = require('./claude-call.cjs');
 
 const WINDOW_STATE_FILE = 'window-state.json';
 const DEFAULT_WIDTH = 420;
@@ -506,6 +507,8 @@ function createWindow() {
     frame: false,
     alwaysOnTop: overlayMode,
     resizable: true,
+    // The avatar overlay is never meant to fill the screen.
+    maximizable: false,
     hasShadow: true,
     show: false,
     backgroundColor: '#00000000',
@@ -574,14 +577,71 @@ function createWindow() {
 
   mainWindow.on('move', persistBounds);
   mainWindow.on('resize', persistBounds);
-  mainWindow.on('moved', () => {
-    // Always re-sample chrome after the window settles (drag or snap).
-    mainWindow?.webContents.send('window:position-settled');
-    if (!suppressManualMoveNotify) {
-      mainWindow?.webContents.send('window:manual-moved');
-    }
-  });
+  mainWindow.on('moved', notifyMoveSettled);
   mainWindow.on('close', persistWindowState);
+}
+
+let claudeCall = null;
+
+function notifyMoveSettled() {
+  // Always re-sample chrome after the window settles (drag or snap).
+  mainWindow?.webContents.send('window:position-settled');
+  if (!suppressManualMoveNotify) {
+    mainWindow?.webContents.send('window:manual-moved');
+  }
+}
+
+// The renderer drags the window itself (src/hooks/useWindowDrag.js): a CSS
+// drag region would swallow the double-click that starts a Claude call. The
+// cursor is read here, in screen DIPs, so the drag stays right across
+// monitors with different scaling.
+const DRAG_THRESHOLD = 3;
+let windowDrag = null;
+
+ipcMain.on('window:drag', (event, phase) => {
+  if (!mainWindow || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents) return;
+  const cursor = screen.getCursorScreenPoint();
+  if (phase === 'start') {
+    if (process.platform === 'win32') getClaudeCall().warm();
+    windowDrag = { cursor, bounds: mainWindow.getBounds(), moved: false };
+    return;
+  }
+  if (!windowDrag) return;
+  const dx = cursor.x - windowDrag.cursor.x;
+  const dy = cursor.y - windowDrag.cursor.y;
+  if (windowDrag.moved || Math.abs(dx) + Math.abs(dy) >= DRAG_THRESHOLD) {
+    windowDrag.moved = true;
+    // setBounds with the size from the start: setPosition alone can grow a
+    // window on scaled displays.
+    const { x, y, width, height } = windowDrag.bounds;
+    mainWindow.setBounds({ x: x + dx, y: y + dy, width, height });
+  }
+  if (phase === 'end') {
+    const { moved } = windowDrag;
+    windowDrag = null;
+    if (moved) notifyMoveSettled();
+  }
+});
+
+ipcMain.on('claude-call:toggle', (event) => {
+  if (!mainWindow || event.sender !== mainWindow.webContents) return;
+  void toggleClaudeCall();
+});
+
+function getClaudeCall() {
+  claudeCall ??= createClaudeCall({ userDataDir: app.getPath('userData') });
+  return claudeCall;
+}
+
+async function toggleClaudeCall() {
+  const avatarHadFocus = mainWindow?.isFocused() ?? false;
+  const result = await getClaudeCall().toggle();
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  // Starting a call brings Claude to the front; the double-click was on the
+  // avatar, so give the focus back to it. The helper restores any other
+  // window itself.
+  if (result.ok && avatarHadFocus && !mainWindow.isFocused()) mainWindow.focus();
+  if (result.reason !== 'busy') mainWindow.webContents.send('claude-call:result', result);
 }
 
 let suppressManualMoveNotify = false;
@@ -1091,6 +1151,7 @@ app.whenReady().then(async () => {
 
 app.on('before-quit', () => {
   processAudio.stop();
+  claudeCall?.stop();
   void stopAgentBus();
 });
 

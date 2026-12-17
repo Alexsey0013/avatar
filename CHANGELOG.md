@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **Double-click the avatar to talk to Claude (Windows)** — a double-click on the avatar presses **Talk to Claude** in the Claude desktop app, or **End call** during a call. It works with Claude behind other windows or minimized: a minimized Claude is shown without activation for a moment (it only runs the press while shown) and minimized again, and the focus goes back to where it was. The Claude app has no shortcut for this, so a long-lived PowerShell helper presses the button through UI Automation (`electron/claude-call.cjs`), looking through every top-level Claude window (the main window handle can briefly point at a helper window with no buttons); it starts on the first press on the avatar, so the first call takes about 1–2 s and later ones under half a second. Button names in Russian and English are built in; others go in `claude-call.json` in the app's user data folder (`{ "start": [...], "end": [...] }`). When Claude is not running or its call button is not on screen, nothing is pressed and a short hint appears over the avatar.
+
+### Changed
+
+- **The avatar window is dragged by the page, not a CSS drag region** — Windows handles `app-region: drag` itself, so a double-click there never reached the app (and maximized the window). The avatar area now moves the window through `window:drag` IPC (`src/hooks/useWindowDrag.js`); dragging looks the same, and the window can no longer be maximized by accident.
+
 ### Fixed
 
 - **Pick app window now hears only that app on Windows** — Chromium's window capture is whole-system loopback on Windows, so a picked Claude window still lip-synced to a Zoom call or YouTube. The main process now finds the window's app (`window:<HWND>:0` → owning process → topmost parent with the same executable) and captures it with WASAPI process loopback, including child processes, via [`loopback-capture`](https://github.com/WerdoxDev/loopback-capture) (MIT, prebuilt N-API addon). PCM goes to the window over IPC and into a `MediaStreamTrackGenerator`, so lip sync is unchanged. Needs Windows build 20348+ (Windows 11). When the app cannot be isolated (older Windows, process not found, module missing) the old capture is used and Gear → **Voice** says it now hears all PC audio.

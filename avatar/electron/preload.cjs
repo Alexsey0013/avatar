@@ -26,6 +26,13 @@ contextBridge.exposeInMainWorld('voxDesktop', {
     ipcRenderer.on('window:position-settled', listener);
     return () => ipcRenderer.removeListener('window:position-settled', listener);
   },
+  dragWindow: (phase) => ipcRenderer.send('window:drag', phase),
+  toggleClaudeCall: () => ipcRenderer.send('claude-call:toggle'),
+  onClaudeCallResult: (callback) => {
+    const listener = (_event, result) => callback(result);
+    ipcRenderer.on('claude-call:result', listener);
+    return () => ipcRenderer.removeListener('claude-call:result', listener);
+  },
   onManualMoved: (callback) => {
     const listener = () => callback();
     ipcRenderer.on('window:manual-moved', listener);

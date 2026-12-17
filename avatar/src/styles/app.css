@@ -234,6 +234,24 @@
   pointer-events: none;
 }
 
+/* Why a double-click did not start or end a Claude call (claudeCallHint.js). */
+.avatar-call-hint {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--stage-bar-height) + 10px);
+  transform: translateX(-50%);
+  z-index: 7;
+  max-width: 86%;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(20, 16, 34, 0.78);
+  color: #fff;
+  font-size: 12px;
+  line-height: 1.3;
+  text-align: center;
+  pointer-events: none;
+}
+
 .avatar-glass-bar-wrap {
   position: absolute;
   left: 50%;
