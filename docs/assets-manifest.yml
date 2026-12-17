@@ -58,36 +58,6 @@ assets:
       Sample character for testing. Replacements must be free-only per project
       policy; check each creator's BOOTH / Hub page before commit.
 
-  - id: avatar2-vrm
-    path: avatar/src/assets/avatars/avatar2.vrm
-    scope: ships_in_app
-    type: vrm
-    label: Avatar 2
-    rights_holder: ARPA sample (VRoid Studio export)
-    license: VRoid Studio / VRoid Hub terms (free assets only policy)
-    source_url: https://vroid.com/en/studio
-    commercial_use: user_responsibility
-    redistribution: conditional
-    credit_required: false
-    credit_line_en: null
-    audit_status: verified
-    notes: Same policy as avatar1-vrm.
-
-  - id: avatar3-vrm
-    path: avatar/src/assets/avatars/avatar3.vrm
-    scope: ships_in_app
-    type: vrm
-    label: Avatar 3
-    rights_holder: ARPA sample (VRoid Studio export)
-    license: VRoid Studio / VRoid Hub terms (free assets only policy)
-    source_url: https://vroid.com/en/studio
-    commercial_use: user_responsibility
-    redistribution: conditional
-    credit_required: false
-    credit_line_en: null
-    audit_status: verified
-    notes: Same policy as avatar1-vrm.
-
   # --- VRMA motion pack (ships_in_app) ---
   - id: vrma-pack-readme-en
     path: avatar/src/assets/avatars/VRMA/Readme_VRMA_MotionPack_EN.txt
@@ -257,24 +227,6 @@ assets:
     scope: derived
     type: png
     parent_id: avatar1-vrm
-    generated_by: npm run thumbs
-    license: inherits parent
-    audit_status: verified
-
-  - id: thumb-avatar2
-    path: avatar/src/assets/avatars/thumbs/avatar2.png
-    scope: derived
-    type: png
-    parent_id: avatar2-vrm
-    generated_by: npm run thumbs
-    license: inherits parent
-    audit_status: verified
-
-  - id: thumb-avatar3
-    path: avatar/src/assets/avatars/thumbs/avatar3.png
-    scope: derived
-    type: png
-    parent_id: avatar3-vrm
     generated_by: npm run thumbs
     license: inherits parent
     audit_status: verified

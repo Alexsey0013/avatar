@@ -5,8 +5,8 @@
 | UI label | File |
 | :--- | :--- |
 | Avatar 1 | `avatar1.vrm` |
-| Avatar 2 | `avatar2.vrm` |
-| Avatar 3 | `avatar3.vrm` |
+
+This fork ships only Avatar 1; add your own characters through Settings → **Directories** → **Avatars** → **Custom**.
 
 Path: `avatar/src/assets/avatars/`.
 
@@ -20,8 +20,6 @@ Picker cards use **static thumbnails** (not live 3D previews), so Appearance ope
 
 <p align="center">
   <img src="screenshots/03-window-avatar1-default.png" alt="Avatar 1 on stage" height="220" />
-  <img src="screenshots/04-window-avatar2.png" alt="Avatar 2 on stage" height="220" />
-  <img src="screenshots/05-window-avatar3.png" alt="Avatar 3 on stage" height="220" />
 </p>
 
 <p align="center">
