@@ -119,7 +119,12 @@ export function VoicePanel({
           <PanelSelect
             id="window-source-select"
             value={windowSourceId ?? ''}
-            onChange={(next) => setWindowSourceId(next || null)}
+            onChange={(next) =>
+              setWindowSourceId(
+                next || null,
+                windowSources.find((source) => source.id === next)?.name ?? null,
+              )
+            }
             options={windowOptions}
             placeholder="Select a window…"
           />

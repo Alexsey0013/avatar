@@ -93,6 +93,7 @@ export function AvatarStage() {
   const [selectedBg, setSelectedBg] = useState({ type: 'color', value: defaultColor });
   const [audioFile, setAudioFile] = useState(null);
   const [windowSourceId, setWindowSourceId] = useState(null);
+  const [windowSourceName, setWindowSourceName] = useState(null);
   const [audioSourceId, setAudioSourceId] = useState(getDefaultAudioSourceId);
   const [lipSyncSensitivity, setLipSyncSensitivity] = useState(defaultLipSyncSensitivity);
   const [lipSyncMouthStrength, setLipSyncMouthStrength] = useState(defaultLipSyncMouthStrength);
@@ -132,7 +133,12 @@ export function AvatarStage() {
   const { level, levelRef, speaking, status: audioStatus, error: audioError, restart } = useAudioSource(
     audioSourceId,
     audioFile,
-    { windowSourceId, sensitivity: lipSyncSensitivity },
+    {
+      windowSourceId,
+      windowSourceName,
+      sensitivity: lipSyncSensitivity,
+      onWindowSourceResolved: setWindowSourceId,
+    },
   );
 
   const lipSyncEnabled = audioSourceId !== 'none' && audioStatus === 'active';
@@ -165,6 +171,7 @@ export function AvatarStage() {
     setLipSyncSensitivity(settings.lipSyncSensitivity);
     setLipSyncMouthStrength(settings.lipSyncMouthStrength);
     setWindowSourceId(settings.windowSourceId);
+    setWindowSourceName(settings.windowSourceName);
     setOverlayMode(settings.overlayMode);
     document.documentElement.classList.toggle('vox-desktop-windowed', !settings.overlayMode);
     setWindowScale(normalizeWindowScale(settings.windowScale));
@@ -252,6 +259,7 @@ export function AvatarStage() {
         lipSyncSensitivity,
         lipSyncMouthStrength,
         windowSourceId,
+        windowSourceName,
         overlayMode,
         windowScale,
         directories,
@@ -275,6 +283,7 @@ export function AvatarStage() {
     lipSyncSensitivity,
     lipSyncMouthStrength,
     windowSourceId,
+    windowSourceName,
     overlayMode,
     windowScale,
     directories,
@@ -1076,7 +1085,10 @@ export function AvatarStage() {
               onAudioSourceChange={handleAudioSourceChange}
               setAudioFile={setAudioFile}
               windowSourceId={windowSourceId}
-              setWindowSourceId={setWindowSourceId}
+              setWindowSourceId={(id, name) => {
+                setWindowSourceId(id);
+                setWindowSourceName(name);
+              }}
               audioStatus={audioStatus}
               audioError={audioError}
               onRestartAudio={() => void restart()}

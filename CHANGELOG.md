@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Window audio source survives app restarts** — Gear → **Voice** → window now saves the window title (`windowSourceName`) next to its id. Window ids change whenever the captured app restarts, so on start the avatar looks the window up again: same id → same title → same app name (the part after the last ` - `, so `New chat - Claude` still finds Claude). Nothing found keeps the old behaviour.
+
 ## [0.8.0] — 2026-09-06
 
 ### Added

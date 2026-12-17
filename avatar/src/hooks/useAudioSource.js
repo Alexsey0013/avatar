@@ -1,15 +1,29 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatAudioCaptureError } from '../lib/audioCaptureCopy';
+import { getDesktopApi } from '../lib/desktopMode';
 import { captureDesktopSource, captureSystemLoopback } from '../lib/electronAudio';
+import { resolveWindowSourceId } from '../lib/windowSource';
 import { useAudioAnalyser } from './useAudioAnalyser';
 
 /**
  * @param {'none' | 'microphone' | 'tab' | 'file' | 'system' | 'window'} sourceId
  * @param {File | null} [audioFile]
- * @param {{ windowSourceId?: string | null, sensitivity?: number }} [options]
+ * @param {{
+ *   windowSourceId?: string | null,
+ *   windowSourceName?: string | null,
+ *   sensitivity?: number,
+ *   onWindowSourceResolved?: (id: string) => void,
+ * }} [options]
  */
 export function useAudioSource(sourceId, audioFile = null, options = {}) {
-  const { windowSourceId = null, sensitivity = 1 } = options;
+  const {
+    windowSourceId = null,
+    windowSourceName = null,
+    sensitivity = 1,
+    onWindowSourceResolved,
+  } = options;
+  const onWindowSourceResolvedRef = useRef(onWindowSourceResolved);
+  onWindowSourceResolvedRef.current = onWindowSourceResolved;
   const [status, setStatus] = useState('idle');
   const [error, setError] = useState(null);
   const audioContextRef = useRef(null);
@@ -85,13 +99,24 @@ export function useAudioSource(sourceId, audioFile = null, options = {}) {
       } else if (sourceId === 'system') {
         stream = await captureSystemLoopback();
       } else if (sourceId === 'window') {
-        if (!windowSourceId) {
+        // The saved id goes stale when the app restarts; find it again by title.
+        let windowId = windowSourceId;
+        const desktopApi = getDesktopApi();
+        if (windowSourceName && desktopApi?.getDesktopSources) {
+          const sources = await desktopApi.getDesktopSources(['window', 'screen']);
+          windowId = resolveWindowSourceId(sources, windowSourceId, windowSourceName);
+        }
+        if (!windowId) {
           setStatus('awaiting-window');
           await audioContext.close();
           audioContextRef.current = null;
           return;
         }
-        stream = await captureDesktopSource(windowSourceId);
+        if (windowId !== windowSourceId) {
+          // Save the new id; the next start keeps it because it is now current.
+          onWindowSourceResolvedRef.current?.(windowId);
+        }
+        stream = await captureDesktopSource(windowId);
         for (const track of stream.getVideoTracks()) {
           track.stop();
         }
@@ -141,7 +166,7 @@ export function useAudioSource(sourceId, audioFile = null, options = {}) {
       setStatus('error');
       await cleanup();
     }
-  }, [attach, audioFile, cleanup, sourceId, windowSourceId]);
+  }, [attach, audioFile, cleanup, sourceId, windowSourceId, windowSourceName]);
 
   useEffect(() => {
     void start();
