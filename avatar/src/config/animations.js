@@ -1,5 +1,6 @@
 import { restAnimation } from './animationLookup';
 import { bundledVrmaUrls } from './vrmaAssets';
+import { ualClips } from './ualClips';
 
 /**
  * @typedef {import('./animationLookup').AnimationEntry} AnimationEntry
@@ -94,4 +95,13 @@ export const animationCatalog = [
     group: 'VRMA Motion Pack',
     selectable: true,
   },
+  ...ualClips.map((clip) => ({
+    id: clip.id,
+    label: clip.label,
+    source: 'vrma',
+    vrmaUrl: bundledVrmaUrls[clip.id],
+    playback: clip.loop ? 'loop' : 'once',
+    group: 'Universal Animation Library (Quaternius, CC0)',
+    selectable: clip.loop,
+  })),
 ];

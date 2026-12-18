@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { getDesktopApi } from '../lib/desktopMode';
 
 /** Controls inside the avatar area that keep their own clicks. */
@@ -18,6 +18,18 @@ const CONTROL_SELECTOR = [
 
 const DRAGGING_CLASS = 'avatar-hover-area--dragging';
 
+/** A press that moves less than this (screen px) is a click, not a drag. */
+const CLICK_SLOP = 4;
+
+/**
+ * A single click waits this long for a second one; a double-click starts a
+ * Claude call instead.
+ */
+export const SINGLE_CLICK_DELAY_MS = 300;
+
+/** Clicks on the glass bar itself are its own, not the avatar's. */
+const BAR_SELECTOR = '.avatar-glass-bar-wrap';
+
 function isControl(target) {
   return target instanceof Element && Boolean(target.closest(CONTROL_SELECTOR));
 }
@@ -31,9 +43,16 @@ function isControl(target) {
  * main process. The main process moves the window; this hook only says when
  * a drag starts, moves and ends.
  *
+ * A press that does not move is a click: one click calls onSingleClick once
+ * no second click followed, two start or end a Claude call.
+ *
  * @param {import('react').RefObject<HTMLElement | null>} areaRef
+ * @param {{ onSingleClick?: () => void }} [options]
  */
-export function useWindowDrag(areaRef) {
+export function useWindowDrag(areaRef, { onSingleClick } = {}) {
+  const singleClick = useRef(onSingleClick);
+  singleClick.current = onSingleClick;
+
   useEffect(() => {
     const area = areaRef.current;
     const desktop = getDesktopApi();
@@ -41,11 +60,14 @@ export function useWindowDrag(areaRef) {
 
     let pointerId = null;
     let frame = 0;
+    let pressStart = null;
+    let clickTimer = 0;
 
     function onPointerDown(event) {
       if (event.button !== 0 || pointerId !== null || isControl(event.target)) return;
       // No text selection or focus change from a drag.
       event.preventDefault();
+      pressStart = { x: event.screenX, y: event.screenY, onBar: Boolean(event.target.closest?.(BAR_SELECTOR)) };
       pointerId = event.pointerId;
       area.setPointerCapture(pointerId);
       area.classList.add(DRAGGING_CLASS);
@@ -67,10 +89,25 @@ export function useWindowDrag(areaRef) {
       frame = 0;
       area.classList.remove(DRAGGING_CLASS);
       desktop.dragWindow('end');
+
+      const start = pressStart;
+      pressStart = null;
+      if (event.type !== 'pointerup' || !start || start.onBar) return;
+      const moved = Math.abs(event.screenX - start.x) + Math.abs(event.screenY - start.y);
+      if (moved > CLICK_SLOP) return;
+      window.clearTimeout(clickTimer);
+      clickTimer = window.setTimeout(() => {
+        clickTimer = 0;
+        singleClick.current?.();
+      }, SINGLE_CLICK_DELAY_MS);
     }
 
     function onDoubleClick(event) {
       if (event.button !== 0 || isControl(event.target)) return;
+      // Neither click of a double-click is a single click.
+      window.clearTimeout(clickTimer);
+      clickTimer = 0;
+      if (event.target instanceof Element && event.target.closest(BAR_SELECTOR)) return;
       desktop.toggleClaudeCall?.();
     }
 
@@ -88,6 +125,7 @@ export function useWindowDrag(areaRef) {
       area.removeEventListener('lostpointercapture', onPointerEnd);
       area.removeEventListener('dblclick', onDoubleClick);
       window.cancelAnimationFrame(frame);
+      window.clearTimeout(clickTimer);
       area.classList.remove(DRAGGING_CLASS);
     };
   }, [areaRef]);

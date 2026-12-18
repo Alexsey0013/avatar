@@ -93,6 +93,10 @@ Project contact for this repository’s use of the pack: **input@arpacorp.net**
 
 ---
 
+## Universal Animation Library clips (CC0)
+
+The 22 clips in `avatar/src/assets/avatars/VRMA/UAL/` (walks, idles, talking, sitting, crouch, kneel, dance, spell, pick up, interact, jump, roll; list in `avatar/src/config/ualClips.generated.js`) come from **Universal Animation Library (Standard)** by **Quaternius**, released under **CC0 1.0** (public domain; credit not required, given anyway). They were converted from the pack's UE-mannequin `UAL1_Standard.glb` to `.vrma` with `avatar/scripts/retarget-ual.mjs`. License text: `UAL/License_UAL.txt`. Walk mode uses them.
+
 ## Built-in environment GIFs
 
 Path: `avatar/src/assets/environments/`. Sourced from [GIPHY](https://giphy.com/) as free / publicly shared backgrounds for sample stage backdrops.

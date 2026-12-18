@@ -1,5 +1,53 @@
+import { useEffect, useRef, useState } from 'react';
 import { defaultAvatar, defaultCamera, defaultLight } from '../../config/defaults';
+import {
+  defaultWindowScale,
+  formatWindowScale,
+  normalizeWindowScale,
+  WINDOW_SCALE_MAX,
+  WINDOW_SCALE_MIN,
+  WINDOW_SCALE_STEP,
+} from '../../config/windowScale';
 import { AccordionSection, Divider, SliderRow } from '../ui/PanelPrimitives';
+
+/** Resizing a window is heavy; wait for the slider to pause. */
+const WINDOW_SCALE_DEBOUNCE_MS = 150;
+
+/**
+ * Window size slider (desktop). Same value as the glass bar's Window size
+ * presets; the window follows a moment after the slider stops moving.
+ */
+function WindowScaleSlider({ scale, onScaleChange }) {
+  const [draft, setDraft] = useState(null);
+  const timer = useRef(null);
+
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  function change(value) {
+    const next = normalizeWindowScale(value);
+    setDraft(next);
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(async () => {
+      await onScaleChange(next);
+      // The window may have stopped smaller (screen too small); show the
+      // applied value from here on.
+      setDraft(null);
+    }, WINDOW_SCALE_DEBOUNCE_MS);
+  }
+
+  return (
+    <SliderRow
+      label="Size"
+      min={WINDOW_SCALE_MIN}
+      max={WINDOW_SCALE_MAX}
+      step={WINDOW_SCALE_STEP}
+      value={draft ?? scale}
+      format={formatWindowScale}
+      onChange={change}
+      onDoubleClick={() => change(defaultWindowScale)}
+    />
+  );
+}
 
 export function CameraPanel({
   openAccordion,
@@ -10,9 +58,20 @@ export function CameraPanel({
   setLight,
   avatar,
   setAvatar,
+  windowScale,
+  onWindowScaleChange,
 }) {
   return (
     <>
+      {onWindowScaleChange && (
+        <AccordionSection
+          open={openAccordion === 'window'}
+          onClick={() => setOpenAccordion(openAccordion === 'window' ? null : 'window')}
+          label="Window"
+        >
+          <WindowScaleSlider scale={windowScale} onScaleChange={onWindowScaleChange} />
+        </AccordionSection>
+      )}
       <AccordionSection
         open={openAccordion === 'camera'}
         onClick={() => setOpenAccordion(openAccordion === 'camera' ? null : 'camera')}

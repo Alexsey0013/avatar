@@ -52,12 +52,14 @@ const {
 } = require('./thumbnails.cjs');
 const { createProcessAudio } = require('./process-audio.cjs');
 const { createClaudeCall } = require('./claude-call.cjs');
+const { createWalkStrip } = require('./walkStrip.cjs');
 
 const WINDOW_STATE_FILE = 'window-state.json';
 const DEFAULT_WIDTH = 420;
 const DEFAULT_HEIGHT = 560;
+// Window size range; must match src/config/windowScale.js.
 const MIN_SCALE = 0.5;
-const MAX_SCALE = 2;
+const MAX_SCALE = 3;
 const EDGE_MARGIN = 16;
 
 let windowScale = 1;
@@ -105,10 +107,36 @@ function readPersistedState() {
   };
 }
 
-/** @param {number} value */
+/**
+ * Clamp to MIN_SCALE–MAX_SCALE and round to 0.1. Older state only held 0.5,
+ * 1 or 2, which stay as they were.
+ * @param {unknown} value
+ */
 function normalizeScale(value) {
-  if (value === 0.5 || value === 2) return value;
-  return 1;
+  const number = Number(value);
+  if (!Number.isFinite(number)) return 1;
+  return Math.round(Math.min(MAX_SCALE, Math.max(MIN_SCALE, number)) * 10) / 10;
+}
+
+/**
+ * Page zoom for a window scale. Below ×1 the whole page shrinks so the
+ * settings drawer still fits; above ×1 the page keeps its normal zoom and the
+ * renderer grows only the stage (splitWindowScale in src/config/windowScale.js),
+ * so the glass bar and panels do not get huge.
+ * @param {number} scale
+ */
+function zoomForScale(scale) {
+  return Math.min(scale, 1);
+}
+
+/** Keep the window on the screen it is on, its bottom edge first. */
+function fitToWorkArea(rect) {
+  const { workArea } = screen.getDisplayMatching(rect);
+  const width = Math.min(rect.width, workArea.width);
+  const height = Math.min(rect.height, workArea.height);
+  const x = Math.min(Math.max(rect.x, workArea.x), workArea.x + workArea.width - width);
+  const y = Math.min(Math.max(rect.y, workArea.y), workArea.y + workArea.height - height);
+  return { x: Math.round(x), y: Math.round(y), width, height };
 }
 
 function scaledWindowSize(factor) {
@@ -121,7 +149,12 @@ function scaledWindowSize(factor) {
 function applyWindowScale(factor) {
   if (!mainWindow) return windowScale;
 
-  const nextScale = normalizeScale(factor);
+  // The whole window has to fit the screen it is on, so a large scale on a
+  // small screen stops at the biggest one that fits; the renderer shows the
+  // returned value.
+  const { workArea } = screen.getDisplayMatching(mainWindow.getBounds());
+  const fits = Math.floor(Math.min(workArea.width / DEFAULT_WIDTH, workArea.height / DEFAULT_HEIGHT) * 10) / 10;
+  const nextScale = normalizeScale(Math.min(normalizeScale(factor), fits));
   const size = scaledWindowSize(nextScale);
   const minWidth = Math.round(DEFAULT_WIDTH * MIN_SCALE);
   const minHeight = Math.round(DEFAULT_HEIGHT * MIN_SCALE);
@@ -134,13 +167,26 @@ function applyWindowScale(factor) {
   const bottomY = bounds.y + bounds.height;
 
   suppressPersist = true;
-  mainWindow.webContents.setZoomFactor(nextScale);
-  mainWindow.setBounds({
-    x: Math.round(centerX - size.width / 2),
-    y: bottomY - size.height,
-    width: size.width,
-    height: size.height,
-  });
+  mainWindow.webContents.setZoomFactor(zoomForScale(nextScale));
+  if (walkStrip.isActive()) {
+    // Walk mode: the strip only changes height; the normal window gets the
+    // new size when walk mode ends.
+    walkStrip.setNormalSize(size);
+    windowScale = nextScale;
+    persistWindowState();
+    setTimeout(() => {
+      suppressPersist = false;
+    }, 400);
+    return windowScale;
+  }
+  mainWindow.setBounds(
+    fitToWorkArea({
+      x: Math.round(centerX - size.width / 2),
+      y: bottomY - size.height,
+      width: size.width,
+      height: size.height,
+    }),
+  );
 
   windowScale = nextScale;
   persistWindowState();
@@ -476,9 +522,11 @@ function applyOverlayMode(enabled) {
 
 function persistWindowState() {
   if (!mainWindow) return;
+  // In walk mode the window is a strip; keep the normal window's place.
+  const bounds = walkStrip.getNormalBounds() ?? mainWindow.getBounds();
   saveWindowState({
-    ...mainWindow.getBounds(),
-    bounds: mainWindow.getBounds(),
+    ...bounds,
+    bounds,
     overlayMode,
     windowScale,
   });
@@ -486,7 +534,7 @@ function persistWindowState() {
 
 function createWindow() {
   const persisted = readPersistedState();
-  const scale = persisted.windowScale ?? 1;
+  const scale = normalizeScale(persisted.windowScale ?? 1);
   const scaledSize = scaledWindowSize(scale);
   const bounds = persisted.bounds;
   overlayMode = persisted.overlayMode;
@@ -542,7 +590,7 @@ function createWindow() {
   });
 
   mainWindow.webContents.on('did-finish-load', () => {
-    mainWindow?.webContents.setZoomFactor(windowScale);
+    mainWindow?.webContents.setZoomFactor(zoomForScale(windowScale));
     // WebGL in a window that is never composited does not reliably produce a
     // frame, and the generator's whole job is to read one back.
     if (process.env.AVATAR_GEN_THUMBS) revealMainWindow();
@@ -570,7 +618,7 @@ function createWindow() {
 
   let saveTimer;
   const persistBounds = () => {
-    if (suppressPersist) return;
+    if (suppressPersist || stripMoving) return;
     clearTimeout(saveTimer);
     saveTimer = setTimeout(persistWindowState, 250);
   };
@@ -584,6 +632,7 @@ function createWindow() {
 let claudeCall = null;
 
 function notifyMoveSettled() {
+  if (stripMoving) return;
   // Always re-sample chrome after the window settles (drag or snap).
   mainWindow?.webContents.send('window:position-settled');
   if (!suppressManualMoveNotify) {
@@ -604,9 +653,16 @@ ipcMain.on('window:drag', (event, phase) => {
   if (phase === 'start') {
     if (process.platform === 'win32') getClaudeCall().warm();
     windowDrag = { cursor, bounds: mainWindow.getBounds(), moved: false };
+    walkStrip.drag('start', cursor);
     return;
   }
   if (!windowDrag) return;
+  if (walkStrip.isActive()) {
+    // Walk mode: the strip stays; the avatar moves along it.
+    walkStrip.drag(phase === 'end' ? 'end' : 'move', cursor);
+    if (phase === 'end') windowDrag = null;
+    return;
+  }
   const dx = cursor.x - windowDrag.cursor.x;
   const dy = cursor.y - windowDrag.cursor.y;
   if (windowDrag.moved || Math.abs(dx) + Math.abs(dy) >= DRAG_THRESHOLD) {
@@ -621,6 +677,15 @@ ipcMain.on('window:drag', (event, phase) => {
     windowDrag = null;
     if (moved) notifyMoveSettled();
   }
+});
+
+// Transparent parts of the overlay let the mouse through to the app below;
+// the renderer says where (src/hooks/useClickThrough.js). forward keeps mouse
+// moves coming so it can tell when the cursor is back over the avatar.
+ipcMain.on('window:set-click-through', (event, enabled) => {
+  if (!mainWindow || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents) return;
+  if (process.platform === 'linux') return;
+  mainWindow.setIgnoreMouseEvents(Boolean(enabled), { forward: true });
 });
 
 ipcMain.on('claude-call:toggle', (event) => {
@@ -644,11 +709,51 @@ async function toggleClaudeCall() {
   if (result.reason !== 'busy') mainWindow.webContents.send('claude-call:result', result);
 }
 
+// "Walk" mode (electron/walkStrip.cjs): the window becomes a still strip
+// along the bottom of a screen and the page moves the avatar inside it.
+let stripMoving = false;
+function toCss(dip) {
+  return dip / (mainWindow?.webContents.getZoomFactor() || 1);
+}
+const walkStrip = createWalkStrip({
+  getWindow: () => mainWindow,
+  screen,
+  withoutMoveEvents: (fn) => {
+    stripMoving = true;
+    try {
+      fn();
+    } finally {
+      stripMoving = false;
+    }
+  },
+  send: (channel, payload) => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    const css = Object.fromEntries(
+      Object.entries(payload).map(([key, value]) => [key, typeof value === 'number' ? toCss(value) : value]),
+    );
+    mainWindow.webContents.send(channel, css);
+    if (channel === 'walk:strip') mainWindow.webContents.send('window:position-settled');
+  },
+});
+
+ipcMain.on('walk:set-enabled', (event, enabled) => {
+  if (!mainWindow || event.sender !== mainWindow.webContents) return;
+  walkStrip.setEnabled(Boolean(enabled));
+  if (!enabled) persistWindowState();
+});
+
+ipcMain.on('walk:avatar-x', (event, cssX) => {
+  if (!mainWindow || event.sender !== mainWindow.webContents) return;
+  walkStrip.setAvatarX(Number(cssX) * mainWindow.webContents.getZoomFactor());
+});
+
+
 let suppressManualMoveNotify = false;
 let manualMoveTimer = null;
 
 function snapToCorner(corner) {
-  if (!mainWindow) return null;
+  // Walk mode keeps the window as a strip along the bottom.
+  if (!mainWindow || walkStrip.isActive()) return null;
 
   const win = mainWindow.getBounds();
   const display = screen.getDisplayMatching(win);
@@ -1102,6 +1207,9 @@ ipcMain.handle('vroid:select-character', async (event, characterId) => {
 });
 
 app.whenReady().then(async () => {
+  // Walk mode's strip follows screen changes (unplugged monitor, taskbar).
+  screen.on('display-metrics-changed', () => walkStrip.refit());
+  screen.on('display-removed', () => walkStrip.refit());
   setupDisplayMediaHandler();
   configureThumbnailCache(app.getPath('userData'));
   createWindow();

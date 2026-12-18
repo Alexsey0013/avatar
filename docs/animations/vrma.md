@@ -46,6 +46,12 @@ Menu label: **Default** (`id: default`). This is what runs on first launch.
 | Spin | `vrma-05` | No |
 | Model Pose | `vrma-06` | Yes (loop) |
 | Squat | `vrma-07` | Yes (loop) |
+| Walk, Walk (Formal), Jog | `ual-walk`, `ual-walk-formal`, `ual-jog` | No (walk mode) |
+| Idle, Idle Talking | `ual-idle`, `ual-idle-talking` | No (walk mode) |
+| Sitting Idle, Sitting Talking | `ual-sitting-idle`, `ual-sitting-talking` | No (walk mode) |
+| Crouch, Kneeling, Dance, Spell Idle, Jump (loop) | `ual-crouch-idle`, `ual-fixing-kneeling`, `ual-dance`, `ual-spell-idle`, `ual-jump-loop` | No (walk mode) |
+
+The `ual-*` clips are Quaternius' Universal Animation Library (CC0); see [Assets and credits](../assets-and-credits.md). One-shot parts (sitting enter / exit, spell enter / shoot / exit, pick up, interact, jump start / land, roll) are not in the menu; walk mode plays them. The full list with durations and walking speeds is `avatar/src/config/ualClips.generated.js`.
 
 Internal **Rest** (`rest`) is not shown in the menu (bind pose for systems that need it).
 

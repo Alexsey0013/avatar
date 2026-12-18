@@ -262,6 +262,23 @@
   pointer-events: none;
 }
 
+/* Desktop: hidden until a click on the avatar calls it (AvatarStage barShown).
+   visibility, not just opacity: a hidden bar must not catch the mouse, so the
+   click-through check sees nothing there. */
+.avatar-glass-bar-wrap {
+  transition:
+    opacity 0.25s ease,
+    visibility 0s linear 0s;
+}
+
+.avatar-glass-bar-wrap--hidden {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.25s ease,
+    visibility 0s linear 0.25s;
+}
+
 .avatar-glass-bar {
   position: relative;
   width: 100%;

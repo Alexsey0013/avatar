@@ -24,7 +24,7 @@ import {
 } from '../config/avatars';
 import { createDefaultAgentBus } from '../config/agentBus';
 import { defaultAvatar, defaultCamera, defaultLight, STAGE } from '../config/defaults';
-import { defaultWindowScale, normalizeWindowScale } from '../config/windowScale';
+import { defaultWindowScale, normalizeWindowScale, splitWindowScale } from '../config/windowScale';
 import {
   createDefaultDirectories,
   createDefaultDirectorySource,
@@ -52,6 +52,10 @@ import { resolveLiveDotMode } from '../lib/liveDot';
 import { VrmAvatar } from './avatar/VrmAvatar';
 import { AvatarStageShell } from './avatar/AvatarStageShell';
 import { useWindowDrag } from '../hooks/useWindowDrag';
+import { useClickThrough } from '../hooks/useClickThrough';
+import { useBarAutoHide } from '../hooks/useBarAutoHide';
+import { useWalkMode } from '../hooks/useWalkMode';
+import { isHoloFieldHidden } from '../lib/holoField';
 import { CameraController } from './ui/CameraController';
 import { GlassDrawer } from './ui/GlassDrawer';
 import { Divider } from './ui/PanelPrimitives';
@@ -83,16 +87,46 @@ export function AvatarStage() {
   const [avatar, setAvatar] = useState({ ...defaultAvatar });
   const [avatarReady, setAvatarReady] = useState(false);
   const [overlayMode, setOverlayMode] = useState(true);
+  const [walkMode, setWalkMode] = useState(false);
   const hoverAreaRef = useRef(null);
-  useWindowDrag(hoverAreaRef);
+  // Desktop: the glass bar stays hidden until a click on the avatar calls it.
+  const [barShown, setBarShown] = useState(!desktopMode);
+  const menusOpenRef = useRef(false);
+  /** Whether a menu or panel was open when the current press began. */
+  const pressHadMenusRef = useRef(false);
+  useEffect(() => {
+    // Capture phase: runs before the outside-click handler closes the menu.
+    function onPressStart() {
+      pressHadMenusRef.current = menusOpenRef.current;
+    }
+    window.addEventListener('pointerdown', onPressStart, true);
+    return () => window.removeEventListener('pointerdown', onPressStart, true);
+  }, []);
+  useWindowDrag(hoverAreaRef, {
+    onSingleClick: () => {
+      // A click that closed a menu or panel does nothing more.
+      if (pressHadMenusRef.current || menusOpenRef.current) return;
+      setBarShown((shown) => !shown);
+    },
+  });
   const [openAccordion, setOpenAccordion] = useState('avatars');
   const [openPanel, setOpenPanel] = useState(null);
   const [commandMenuOpen, setCommandMenuOpen] = useState(false);
   const [scaleMenuOpen, setScaleMenuOpen] = useState(false);
+  const menusOpen = commandMenuOpen || scaleMenuOpen || Boolean(openPanel);
+  menusOpenRef.current = menusOpen;
+  useBarAutoHide({ enabled: desktopMode && barShown && !menusOpen, hide: () => setBarShown(false) });
   const [windowScale, setWindowScale] = useState(defaultWindowScale);
+  const stageScale = splitWindowScale(windowScale).stage;
   const [selectedAvatarId, setSelectedAvatarId] = useState(defaultAvatarId);
   const [selectedSkinId, setSelectedSkinId] = useState(defaultSkinId);
   const [selectedBg, setSelectedBg] = useState({ type: 'color', value: defaultColor });
+  // Empty, transparent parts of the overlay let the mouse through.
+  useClickThrough({
+    enabled: desktopMode && overlayMode,
+    forceCapture: menusOpen,
+    backgroundVisible: !isHoloFieldHidden(selectedBg),
+  });
   const [audioFile, setAudioFile] = useState(null);
   const [windowSourceId, setWindowSourceId] = useState(null);
   const [windowSourceName, setWindowSourceName] = useState(null);
@@ -151,6 +185,17 @@ export function AvatarStage() {
     },
   );
 
+  // "Walk" mode: the window becomes a strip along the bottom of the screen
+  // and the avatar lives in it. Overlay mode only: the strip must let clicks
+  // through to the taskbar and the apps above it.
+  const walking = useWalkMode({
+    enabled: desktopMode && walkMode && overlayMode && settingsReady,
+    menusOpen,
+    overlayPlaying: Boolean(motionOverlay),
+    speaking,
+    hoverAreaRef,
+  });
+
   const lipSyncEnabled = audioSourceId !== 'none' && audioStatus === 'active';
   const liveDotMode = resolveLiveDotMode({
     audioSourceId,
@@ -183,6 +228,7 @@ export function AvatarStage() {
     setWindowSourceId(settings.windowSourceId);
     setWindowSourceName(settings.windowSourceName);
     setOverlayMode(settings.overlayMode);
+    setWalkMode(settings.walkMode === true);
     document.documentElement.classList.toggle('vox-desktop-windowed', !settings.overlayMode);
     setWindowScale(normalizeWindowScale(settings.windowScale));
     setDirectories(settings.directories ?? createDefaultDirectories());
@@ -271,6 +317,7 @@ export function AvatarStage() {
         windowSourceId,
         windowSourceName,
         overlayMode,
+        walkMode,
         windowScale,
         directories,
         motionDeck,
@@ -295,6 +342,7 @@ export function AvatarStage() {
     windowSourceId,
     windowSourceName,
     overlayMode,
+    walkMode,
     windowScale,
     directories,
     motionDeck,
@@ -934,6 +982,10 @@ export function AvatarStage() {
     setMotionOverlay(null);
   }, [modelPath, animationCatalog]);
 
+  function handleWalkModeToggle() {
+    setWalkMode((on) => !on);
+  }
+
   async function handleOverlayModeToggle() {
     const next = !overlayMode;
     setOverlayMode(next);
@@ -1010,7 +1062,12 @@ export function AvatarStage() {
       <div
         className={`avatar-hover-area ${avatarReady ? 'avatar-hover-area--ready' : ''}`}
         ref={hoverAreaRef}
-        style={{ width: STAGE.width, height: STAGE.height, '--stage-bar-height': `${STAGE.barHeight}px` }}
+        style={{
+          // Above ×1 the window grows by layout, not page zoom (see splitWindowScale).
+          width: STAGE.width * stageScale,
+          height: STAGE.height * stageScale,
+          '--stage-bar-height': `${STAGE.barHeight}px`,
+        }}
       >
         <AvatarStageShell
           environmentSelection={selectedBg}
@@ -1029,22 +1086,30 @@ export function AvatarStage() {
           onAnimationChange={handleAnimationChange}
           overlayMode={overlayMode}
           onOverlayModeToggle={handleOverlayModeToggle}
+          walkMode={walkMode}
+          onWalkModeToggle={desktopMode ? handleWalkModeToggle : undefined}
           onCloseWindow={handleCloseWindow}
           liveDotMode={liveDotMode}
           liveDotLevelRef={levelRef}
+          barShown={barShown || menusOpen}
         >
           <Canvas
             camera={{ position: camera.position, fov: camera.fov }}
             className="avatar-canvas"
-            gl={{ alpha: true, antialias: true }}
+            // preserveDrawingBuffer: useClickThrough reads the figure's pixels.
+            gl={{ alpha: true, antialias: true, preserveDrawingBuffer: true }}
             style={{ visibility: avatarReady ? 'visible' : 'hidden' }}
           >
-            <CameraController cameraState={camera} />
+            <CameraController
+              cameraState={camera}
+              feet={avatar.position}
+              walkRef={walking.walkRef}
+            />
             <ambientLight intensity={light.intensity} />
             <directionalLight position={light.position} intensity={light.intensity} color={light.color} />
             <VrmAvatar
               modelPath={modelPath}
-              animationId={animationId}
+              animationId={walking.clipId ?? animationId}
               animationCatalog={animationCatalog}
               animationRequest={animationRequest}
               motionOverlay={motionOverlay}
@@ -1055,6 +1120,7 @@ export function AvatarStage() {
               lipSyncEnabled={lipSyncEnabled}
               lipSyncMouthStrength={lipSyncMouthStrength}
               speaking={speaking}
+              walkRef={walking.walkRef}
               onLoaded={handleAvatarLoaded}
             />
           </Canvas>
@@ -1129,6 +1195,8 @@ export function AvatarStage() {
                 setLight={setLight}
                 avatar={avatar}
                 setAvatar={setAvatar}
+                windowScale={windowScale}
+                onWindowScaleChange={desktopMode ? handleWindowScaleChange : undefined}
               />
             </div>
           )}
@@ -1136,7 +1204,12 @@ export function AvatarStage() {
           {openPanel === 'settings' && (
             <div ref={panelRef}>
               {desktopMode && (
-                <DesktopPanel overlayMode={overlayMode} onOverlayModeToggle={handleOverlayModeToggle} />
+                <DesktopPanel
+                  overlayMode={overlayMode}
+                  onOverlayModeToggle={handleOverlayModeToggle}
+                  walkMode={walkMode}
+                  onWalkModeToggle={handleWalkModeToggle}
+                />
               )}
               {desktopMode && (
                 <>

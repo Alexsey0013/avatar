@@ -6,6 +6,13 @@ import vrma05 from '../assets/avatars/VRMA/VRMA_05.vrma';
 import vrma06 from '../assets/avatars/VRMA/VRMA_06.vrma';
 import vrma07 from '../assets/avatars/VRMA/VRMA_07.vrma';
 
+// Quaternius UAL clips (src/config/ualClips.js): every .vrma in the folder.
+const ualUrls = import.meta.glob('../assets/avatars/VRMA/UAL/*.vrma', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+});
+
 // Only the bundled asset urls live here. These imports are Vite-resolved, so
 // anything that reaches them cannot be loaded by plain `node --test` — keeping
 // them isolated is what lets the lookup logic next door stay testable.
@@ -17,4 +24,7 @@ export const bundledVrmaUrls = {
   'vrma-05': vrma05,
   'vrma-06': vrma06,
   'vrma-07': vrma07,
+  ...Object.fromEntries(
+    Object.entries(ualUrls).map(([path, url]) => [`ual-${path.split('/').pop().replace('.vrma', '')}`, url]),
+  ),
 };

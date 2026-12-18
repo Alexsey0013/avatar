@@ -27,6 +27,8 @@ export function SliderRow({
   value,
   onChange,
   onDoubleClick,
+  /** Optional text for the value shown next to the slider. */
+  format,
   /** Stacked: field-label above, slider+value below (Voice / form fields). Default is inline (Camera). */
   stacked = false,
 }) {
@@ -46,7 +48,9 @@ export function SliderRow({
         className="slider-row__input"
         aria-label={stacked ? undefined : label}
       />
-      <span className="slider-row__value">{typeof value === 'number' ? value.toFixed(2) : value}</span>
+      <span className="slider-row__value">
+        {format ? format(value) : typeof value === 'number' ? value.toFixed(2) : value}
+      </span>
     </div>
   );
 

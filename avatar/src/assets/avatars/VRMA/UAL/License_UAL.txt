@@ -1,0 +1,19 @@
+-------------------------------------------------------
+License:
+CC0 1.0 Universal (CC0 1.0) 
+Public Domain Dedication
+https://creativecommons.org/publicdomain/zero/1.0/
+
+------------------------------------------------------
+Models by @Quaternius
+Consider supporting me on Patreon!
+
+https://www.patreon.com/quaternius
+
+
+-------------------------------------------------------
+The .vrma files in this folder were converted by this fork from clips of
+Quaternius' Universal Animation Library (Standard), UAL1_Standard.glb
+(list with source clip names: avatar/src/config/ualClips.generated.js),
+with avatar/scripts/retarget-ual.mjs. Same CC0 1.0 dedication.
+Source: Quaternius, https://quaternius.com

@@ -5,6 +5,11 @@ html.vox-desktop body {
   overflow: hidden;
 }
 
+/* Walk mode: the canvas covers the whole strip window (useWalkMode). */
+html.vox-desktop.vox-walking body {
+  overflow: visible;
+}
+
 html.vox-desktop body {
   display: block;
   place-items: unset;

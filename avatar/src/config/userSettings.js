@@ -64,6 +64,7 @@ export function createDefaultUserSettings() {
     windowSourceId: null,
     windowSourceName: null,
     overlayMode: true,
+    walkMode: false,
     windowScale: defaultWindowScale,
     directories: createDefaultDirectories(),
     motionDeck: createEmptyDeck(),
@@ -212,6 +213,7 @@ export function normalizeUserSettings(raw) {
     windowSourceId: typeof data.windowSourceId === 'string' ? data.windowSourceId : null,
     windowSourceName: typeof data.windowSourceName === 'string' ? data.windowSourceName : null,
     overlayMode: data.overlayMode !== false,
+    walkMode: data.walkMode === true,
     windowScale: normalizeWindowScale(asNumber(data.windowScale, defaults.windowScale)),
     directories: normalizeDirectories(data.directories),
     // Shape only: cards are deliberately not checked against the animation
@@ -244,6 +246,7 @@ export function snapshotUserSettings(state) {
     windowSourceId: state.windowSourceId ?? null,
     windowSourceName: state.windowSourceName ?? null,
     overlayMode: state.overlayMode,
+    walkMode: state.walkMode === true,
     windowScale: state.windowScale,
     directories: state.directories,
     motionDeck: state.motionDeck,

@@ -73,6 +73,349 @@ assets:
     credit_line_ja: "キャラクターアニメーション: ピクシブ株式会社 VRoidプロジェクト"
     audit_status: verified
 
+  - id: ual-license
+    path: avatar/src/assets/avatars/VRMA/UAL/License_UAL.txt
+    scope: license_reference
+    type: text
+    rights_holder: Quaternius
+    license: CC0 1.0 Universal (full text in file)
+    source_url: https://quaternius.com
+    commercial_use: yes
+    redistribution: yes
+    credit_required: false
+    credit_line_en: "Walk and idle animations: Universal Animation Library by Quaternius (CC0)"
+    audit_status: verified
+
+  - id: ual-walk
+    path: avatar/src/assets/avatars/VRMA/UAL/walk.vrma
+    scope: ships_in_app
+    type: vrma
+    label: Walk
+    catalog_id: ual-walk
+    rights_holder: Quaternius
+    license: CC0 1.0 Universal (see ual-license); converted from Walk_Loop with avatar/scripts/retarget-ual.mjs
+    source_url: https://quaternius.com
+    commercial_use: yes
+    redistribution: yes
+    credit_required: false
+    credit_line_en: "Universal Animation Library by Quaternius (CC0)"
+    audit_status: verified
+
+  - id: ual-idle
+    path: avatar/src/assets/avatars/VRMA/UAL/idle.vrma
+    scope: ships_in_app
+    type: vrma
+    label: Idle
+    catalog_id: ual-idle
+    rights_holder: Quaternius
+    license: CC0 1.0 Universal (see ual-license); converted from Idle_Loop with avatar/scripts/retarget-ual.mjs
+    source_url: https://quaternius.com
+    commercial_use: yes
+    redistribution: yes
+    credit_required: false
+    credit_line_en: "Universal Animation Library by Quaternius (CC0)"
+    audit_status: verified
+
+  - id: ual-idle-talking
+    path: avatar/src/assets/avatars/VRMA/UAL/idle-talking.vrma
+    scope: ships_in_app
+    type: vrma
+    label: Idle talking
+    catalog_id: ual-idle-talking
+    rights_holder: Quaternius
+    license: CC0 1.0 Universal (see ual-license); converted from Idle_Talking_Loop with avatar/scripts/retarget-ual.mjs
+    source_url: https://quaternius.com
+    commercial_use: yes
+    redistribution: yes
+    credit_required: false
+    credit_line_en: "Universal Animation Library by Quaternius (CC0)"
+    audit_status: verified
+
+  - id: ual-sitting-idle
+    path: avatar/src/assets/avatars/VRMA/UAL/sitting-idle.vrma
+    scope: ships_in_app
+    type: vrma
+    label: Sitting idle
+    catalog_id: ual-sitting-idle
+    rights_holder: Quaternius
+    license: CC0 1.0 Universal (see ual-license); converted from Sitting_Idle_Loop with avatar/scripts/retarget-ual.mjs
+    source_url: https://quaternius.com
+    commercial_use: yes
+    redistribution: yes
+    credit_required: false
+    credit_line_en: "Universal Animation Library by Quaternius (CC0)"
+    audit_status: verified
+
+  - id: ual-walk-formal
+    path: avatar/src/assets/avatars/VRMA/UAL/walk-formal.vrma
+    scope: ships_in_app
+    type: vrma
+    label: Walk_Formal_Loop
+    catalog_id: ual-walk-formal
+    rights_holder: Quaternius
+    license: CC0 1.0 Universal (see ual-license); converted from Walk_Formal_Loop with avatar/scripts/retarget-ual.mjs
+    source_url: https://quaternius.com
+    commercial_use: yes
+    redistribution: yes
+    credit_required: false
+    credit_line_en: "Universal Animation Library by Quaternius (CC0)"
+    audit_status: verified
+
+  - id: ual-jog
+    path: avatar/src/assets/avatars/VRMA/UAL/jog.vrma
+    scope: ships_in_app
+    type: vrma
+    label: Jog_Fwd_Loop
+    catalog_id: ual-jog
+    rights_holder: Quaternius
+    license: CC0 1.0 Universal (see ual-license); converted from Jog_Fwd_Loop with avatar/scripts/retarget-ual.mjs
+    source_url: https://quaternius.com
+    commercial_use: yes
+    redistribution: yes
+    credit_required: false
+    credit_line_en: "Universal Animation Library by Quaternius (CC0)"
+    audit_status: verified
+
+  - id: ual-sitting-enter
+    path: avatar/src/assets/avatars/VRMA/UAL/sitting-enter.vrma
+    scope: ships_in_app
+    type: vrma
+    label: Sitting_Enter
+    catalog_id: ual-sitting-enter
+    rights_holder: Quaternius
+    license: CC0 1.0 Universal (see ual-license); converted from Sitting_Enter with avatar/scripts/retarget-ual.mjs
+    source_url: https://quaternius.com
+    commercial_use: yes
+    redistribution: yes
+    credit_required: false
+    credit_line_en: "Universal Animation Library by Quaternius (CC0)"
+    audit_status: verified
+
+  - id: ual-sitting-talking
+    path: avatar/src/assets/avatars/VRMA/UAL/sitting-talking.vrma
+    scope: ships_in_app
+    type: vrma
+    label: Sitting_Talking_Loop
+    catalog_id: ual-sitting-talking
+    rights_holder: Quaternius
+    license: CC0 1.0 Universal (see ual-license); converted from Sitting_Talking_Loop with avatar/scripts/retarget-ual.mjs
+    source_url: https://quaternius.com
+    commercial_use: yes
+    redistribution: yes
+    credit_required: false
+    credit_line_en: "Universal Animation Library by Quaternius (CC0)"
+    audit_status: verified
+
+  - id: ual-sitting-exit
+    path: avatar/src/assets/avatars/VRMA/UAL/sitting-exit.vrma
+    scope: ships_in_app
+    type: vrma
+    label: Sitting_Exit
+    catalog_id: ual-sitting-exit
+    rights_holder: Quaternius
+    license: CC0 1.0 Universal (see ual-license); converted from Sitting_Exit with avatar/scripts/retarget-ual.mjs
+    source_url: https://quaternius.com
+    commercial_use: yes
+    redistribution: yes
+    credit_required: false
+    credit_line_en: "Universal Animation Library by Quaternius (CC0)"
+    audit_status: verified
+
+  - id: ual-crouch-idle
+    path: avatar/src/assets/avatars/VRMA/UAL/crouch-idle.vrma
+    scope: ships_in_app
+    type: vrma
+    label: Crouch_Idle_Loop
+    catalog_id: ual-crouch-idle
+    rights_holder: Quaternius
+    license: CC0 1.0 Universal (see ual-license); converted from Crouch_Idle_Loop with avatar/scripts/retarget-ual.mjs
+    source_url: https://quaternius.com
+    commercial_use: yes
+    redistribution: yes
+    credit_required: false
+    credit_line_en: "Universal Animation Library by Quaternius (CC0)"
+    audit_status: verified
+
+  - id: ual-fixing-kneeling
+    path: avatar/src/assets/avatars/VRMA/UAL/fixing-kneeling.vrma
+    scope: ships_in_app
+    type: vrma
+    label: Fixing_Kneeling
+    catalog_id: ual-fixing-kneeling
+    rights_holder: Quaternius
+    license: CC0 1.0 Universal (see ual-license); converted from Fixing_Kneeling with avatar/scripts/retarget-ual.mjs
+    source_url: https://quaternius.com
+    commercial_use: yes
+    redistribution: yes
+    credit_required: false
+    credit_line_en: "Universal Animation Library by Quaternius (CC0)"
+    audit_status: verified
+
+  - id: ual-dance
+    path: avatar/src/assets/avatars/VRMA/UAL/dance.vrma
+    scope: ships_in_app
+    type: vrma
+    label: Dance_Loop
+    catalog_id: ual-dance
+    rights_holder: Quaternius
+    license: CC0 1.0 Universal (see ual-license); converted from Dance_Loop with avatar/scripts/retarget-ual.mjs
+    source_url: https://quaternius.com
+    commercial_use: yes
+    redistribution: yes
+    credit_required: false
+    credit_line_en: "Universal Animation Library by Quaternius (CC0)"
+    audit_status: verified
+
+  - id: ual-spell-enter
+    path: avatar/src/assets/avatars/VRMA/UAL/spell-enter.vrma
+    scope: ships_in_app
+    type: vrma
+    label: Spell_Simple_Enter
+    catalog_id: ual-spell-enter
+    rights_holder: Quaternius
+    license: CC0 1.0 Universal (see ual-license); converted from Spell_Simple_Enter with avatar/scripts/retarget-ual.mjs
+    source_url: https://quaternius.com
+    commercial_use: yes
+    redistribution: yes
+    credit_required: false
+    credit_line_en: "Universal Animation Library by Quaternius (CC0)"
+    audit_status: verified
+
+  - id: ual-spell-idle
+    path: avatar/src/assets/avatars/VRMA/UAL/spell-idle.vrma
+    scope: ships_in_app
+    type: vrma
+    label: Spell_Simple_Idle_Loop
+    catalog_id: ual-spell-idle
+    rights_holder: Quaternius
+    license: CC0 1.0 Universal (see ual-license); converted from Spell_Simple_Idle_Loop with avatar/scripts/retarget-ual.mjs
+    source_url: https://quaternius.com
+    commercial_use: yes
+    redistribution: yes
+    credit_required: false
+    credit_line_en: "Universal Animation Library by Quaternius (CC0)"
+    audit_status: verified
+
+  - id: ual-spell-shoot
+    path: avatar/src/assets/avatars/VRMA/UAL/spell-shoot.vrma
+    scope: ships_in_app
+    type: vrma
+    label: Spell_Simple_Shoot
+    catalog_id: ual-spell-shoot
+    rights_holder: Quaternius
+    license: CC0 1.0 Universal (see ual-license); converted from Spell_Simple_Shoot with avatar/scripts/retarget-ual.mjs
+    source_url: https://quaternius.com
+    commercial_use: yes
+    redistribution: yes
+    credit_required: false
+    credit_line_en: "Universal Animation Library by Quaternius (CC0)"
+    audit_status: verified
+
+  - id: ual-spell-exit
+    path: avatar/src/assets/avatars/VRMA/UAL/spell-exit.vrma
+    scope: ships_in_app
+    type: vrma
+    label: Spell_Simple_Exit
+    catalog_id: ual-spell-exit
+    rights_holder: Quaternius
+    license: CC0 1.0 Universal (see ual-license); converted from Spell_Simple_Exit with avatar/scripts/retarget-ual.mjs
+    source_url: https://quaternius.com
+    commercial_use: yes
+    redistribution: yes
+    credit_required: false
+    credit_line_en: "Universal Animation Library by Quaternius (CC0)"
+    audit_status: verified
+
+  - id: ual-pickup
+    path: avatar/src/assets/avatars/VRMA/UAL/pickup.vrma
+    scope: ships_in_app
+    type: vrma
+    label: PickUp_Table
+    catalog_id: ual-pickup
+    rights_holder: Quaternius
+    license: CC0 1.0 Universal (see ual-license); converted from PickUp_Table with avatar/scripts/retarget-ual.mjs
+    source_url: https://quaternius.com
+    commercial_use: yes
+    redistribution: yes
+    credit_required: false
+    credit_line_en: "Universal Animation Library by Quaternius (CC0)"
+    audit_status: verified
+
+  - id: ual-interact
+    path: avatar/src/assets/avatars/VRMA/UAL/interact.vrma
+    scope: ships_in_app
+    type: vrma
+    label: Interact
+    catalog_id: ual-interact
+    rights_holder: Quaternius
+    license: CC0 1.0 Universal (see ual-license); converted from Interact with avatar/scripts/retarget-ual.mjs
+    source_url: https://quaternius.com
+    commercial_use: yes
+    redistribution: yes
+    credit_required: false
+    credit_line_en: "Universal Animation Library by Quaternius (CC0)"
+    audit_status: verified
+
+  - id: ual-jump-start
+    path: avatar/src/assets/avatars/VRMA/UAL/jump-start.vrma
+    scope: ships_in_app
+    type: vrma
+    label: Jump_Start
+    catalog_id: ual-jump-start
+    rights_holder: Quaternius
+    license: CC0 1.0 Universal (see ual-license); converted from Jump_Start with avatar/scripts/retarget-ual.mjs
+    source_url: https://quaternius.com
+    commercial_use: yes
+    redistribution: yes
+    credit_required: false
+    credit_line_en: "Universal Animation Library by Quaternius (CC0)"
+    audit_status: verified
+
+  - id: ual-jump-loop
+    path: avatar/src/assets/avatars/VRMA/UAL/jump-loop.vrma
+    scope: ships_in_app
+    type: vrma
+    label: Jump_Loop
+    catalog_id: ual-jump-loop
+    rights_holder: Quaternius
+    license: CC0 1.0 Universal (see ual-license); converted from Jump_Loop with avatar/scripts/retarget-ual.mjs
+    source_url: https://quaternius.com
+    commercial_use: yes
+    redistribution: yes
+    credit_required: false
+    credit_line_en: "Universal Animation Library by Quaternius (CC0)"
+    audit_status: verified
+
+  - id: ual-jump-land
+    path: avatar/src/assets/avatars/VRMA/UAL/jump-land.vrma
+    scope: ships_in_app
+    type: vrma
+    label: Jump_Land
+    catalog_id: ual-jump-land
+    rights_holder: Quaternius
+    license: CC0 1.0 Universal (see ual-license); converted from Jump_Land with avatar/scripts/retarget-ual.mjs
+    source_url: https://quaternius.com
+    commercial_use: yes
+    redistribution: yes
+    credit_required: false
+    credit_line_en: "Universal Animation Library by Quaternius (CC0)"
+    audit_status: verified
+
+  - id: ual-roll
+    path: avatar/src/assets/avatars/VRMA/UAL/roll.vrma
+    scope: ships_in_app
+    type: vrma
+    label: Roll
+    catalog_id: ual-roll
+    rights_holder: Quaternius
+    license: CC0 1.0 Universal (see ual-license); converted from Roll with avatar/scripts/retarget-ual.mjs
+    source_url: https://quaternius.com
+    commercial_use: yes
+    redistribution: yes
+    credit_required: false
+    credit_line_en: "Universal Animation Library by Quaternius (CC0)"
+    audit_status: verified
+
   - id: vrma-01
     path: avatar/src/assets/avatars/VRMA/VRMA_01.vrma
     scope: ships_in_app

@@ -10,6 +10,7 @@ import {
 } from '../../lib/holoField';
 import { getDesktopApi, isDesktopMode } from '../../lib/desktopMode';
 import { CLAUDE_CALL_HINT_MS, claudeCallHint } from '../../lib/claudeCallHint';
+import { splitWindowScale } from '../../config/windowScale';
 import { BarCommandMenu } from '../ui/BarCommandMenu';
 import { WindowScaleMenu } from '../ui/WindowScaleMenu';
 import { LiveDot } from './LiveDot';
@@ -31,12 +32,19 @@ export function AvatarStageShell({
   onAnimationChange,
   overlayMode,
   onOverlayModeToggle,
+  walkMode,
+  onWalkModeToggle,
   onCloseWindow,
   liveDotMode,
   liveDotLevelRef,
+  barShown = true,
   children,
 }) {
-  const { barHeight, canvasOverflowTop, canvasOverflowSide } = STAGE;
+  const { barHeight } = STAGE;
+  // The canvas grows with the window above ×1; the bar keeps its height.
+  const stageScale = splitWindowScale(windowScale).stage;
+  const canvasOverflowTop = STAGE.canvasOverflowTop * stageScale;
+  const canvasOverflowSide = STAGE.canvasOverflowSide * stageScale;
   const desktopMode = isDesktopMode();
   const [callHint, setCallHint] = useState(null);
 
@@ -160,7 +168,11 @@ export function AvatarStageShell({
         </div>
       )}
 
-      <div className="avatar-glass-bar-wrap" ref={commandMenuRef}>
+      <div
+        className={`avatar-glass-bar-wrap ${barShown ? '' : 'avatar-glass-bar-wrap--hidden'}`}
+        ref={commandMenuRef}
+        aria-hidden={barShown ? undefined : true}
+      >
         <div className={`avatar-glass-bar ${desktopMode ? 'avatar-glass-bar--desktop' : ''}`}>
           <div className="avatar-glass-bar__line" aria-hidden="true" />
 
@@ -191,6 +203,8 @@ export function AvatarStageShell({
           animationId={animationId}
           animations={animationCatalog}
           overlayMode={overlayMode}
+          walkMode={walkMode}
+          onWalkModeToggle={onWalkModeToggle}
           onOpenPanel={onOpenPanel}
           onAnimationChange={onAnimationChange}
           onOverlayModeToggle={onOverlayModeToggle}

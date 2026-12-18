@@ -27,6 +27,19 @@ contextBridge.exposeInMainWorld('voxDesktop', {
     return () => ipcRenderer.removeListener('window:position-settled', listener);
   },
   dragWindow: (phase) => ipcRenderer.send('window:drag', phase),
+  setClickThrough: (enabled) => ipcRenderer.send('window:set-click-through', enabled),
+  setWalkEnabled: (enabled) => ipcRenderer.send('walk:set-enabled', Boolean(enabled)),
+  setWalkAvatarX: (cssX) => ipcRenderer.send('walk:avatar-x', cssX),
+  onWalkStrip: (callback) => {
+    const listener = (_event, strip) => callback(strip);
+    ipcRenderer.on('walk:strip', listener);
+    return () => ipcRenderer.removeListener('walk:strip', listener);
+  },
+  onWalkDrag: (callback) => {
+    const listener = (_event, drag) => callback(drag);
+    ipcRenderer.on('walk:drag', listener);
+    return () => ipcRenderer.removeListener('walk:drag', listener);
+  },
   toggleClaudeCall: () => ipcRenderer.send('claude-call:toggle'),
   onClaudeCallResult: (callback) => {
     const listener = (_event, result) => callback(result);

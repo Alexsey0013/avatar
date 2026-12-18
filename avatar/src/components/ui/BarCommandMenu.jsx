@@ -4,6 +4,7 @@ import {
   Camera,
   ChevronLeft,
   Clapperboard,
+  Footprints,
   Mic,
   Palette,
   Pin,
@@ -38,6 +39,8 @@ export function BarCommandMenu({
   animationId,
   animations: catalog = animationCatalog,
   overlayMode,
+  walkMode = false,
+  onWalkModeToggle,
   onOpenPanel,
   onAnimationChange,
   onOverlayModeToggle,
@@ -131,6 +134,14 @@ export function BarCommandMenu({
       pressed: overlayMode,
       onClick: () => onOverlayModeToggle(),
     });
+    if (onWalkModeToggle) {
+      items.push({
+        label: walkMode ? 'Walking (Stop)' : 'Walk along the bottom',
+        icon: <Footprints size={ICON} strokeWidth={STROKE} />,
+        pressed: walkMode,
+        onClick: () => onWalkModeToggle(),
+      });
+    }
   }
 
   items.push({

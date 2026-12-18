@@ -12,6 +12,7 @@ import {
 import { useAmplitudeLipSync, resetLipSyncExpressions } from '../../hooks/useAmplitudeLipSync';
 import { useBlink } from '../../hooks/useBlink';
 import { useVrmAnimation } from '../../hooks/useVrmAnimation';
+import { useWalkMotion } from '../../hooks/useWalkMotion';
 
 const loader = new GLTFLoader();
 loader.register((parser) => new VRMLoaderPlugin(parser));
@@ -29,9 +30,13 @@ export function VrmAvatar({
   lipSyncEnabled = false,
   lipSyncMouthStrength = 1,
   speaking = false,
+  walkRef = null,
   onLoaded,
 }) {
   const group = useRef(null);
+  // Walk mode turns the avatar here, under the user's framing transform and
+  // above vrm.scene (whose rotation belongs to rotateVRM0).
+  const yawGroup = useRef(null);
   const [vrm, setVrm] = useState(null);
   const activeAnimationRef = useRef(animationId);
   // What the selection was when a one-shot took the stage, so the effect can
@@ -44,6 +49,7 @@ export function VrmAvatar({
   const { play, playSequence, cancel, returnToRest, update: updateMixer } = useVrmAnimation(vrm);
   const updateLipSync = useAmplitudeLipSync(vrm, lipSyncMouthStrength);
   const updateBlink = useBlink(vrm);
+  useWalkMotion(vrm, yawGroup, walkRef);
 
   useEffect(() => {
     let disposed = false;
@@ -56,7 +62,7 @@ export function VrmAvatar({
 
     // Captured once so the cleanup detaches from the same group this run
     // attached to, even if the ref has been repointed by the time it fires.
-    const container = group.current;
+    const container = yawGroup.current;
 
     loader.load(
       modelPath,
@@ -189,6 +195,8 @@ export function VrmAvatar({
       ref={group}
       position={avatarPosition ?? defaultAvatar.position}
       rotation={avatarRotation ?? defaultAvatar.rotation}
-    />
+    >
+      <group ref={yawGroup} />
+    </group>
   );
 }

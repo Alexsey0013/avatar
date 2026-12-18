@@ -15,7 +15,7 @@ const SNAP_CELLS = [
   { id: 'bottom-right', label: 'Bottom right' },
 ];
 
-export function DesktopPanel({ overlayMode, onOverlayModeToggle }) {
+export function DesktopPanel({ overlayMode, onOverlayModeToggle, walkMode = false, onWalkModeToggle }) {
   const desktop = getDesktopApi();
   const [selectedSnap, setSelectedSnap] = useState(null);
 
@@ -54,6 +54,24 @@ export function DesktopPanel({ overlayMode, onOverlayModeToggle }) {
           onChange={() => onOverlayModeToggle()}
         />
       </div>
+
+      {onWalkModeToggle && (
+        <>
+          <div className="desktop-toggle-row">
+            <span className="settings-section-title">Walk along the bottom</span>
+            <input
+              type="checkbox"
+              className="panel-checkbox"
+              checked={walkMode}
+              onChange={() => onWalkModeToggle()}
+            />
+          </div>
+          <p className="panel-note panel-note--compact">
+            Strolls above the taskbar and rests now and then. Stops while the mouse is over it, during a
+            call and while a menu is open.
+          </p>
+        </>
+      )}
 
       <div className="panel-divider" />
 

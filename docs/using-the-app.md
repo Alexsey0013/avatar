@@ -17,7 +17,7 @@ This guide walks through every control in the **Electron desktop companion**. Pr
 5. Environment defaults to a soft **lavender color fade** (`#e9e1fa`).
 6. Preferences from a previous session load from **`config.yaml`** if present (see [User settings](user-settings.md)).
 
-Glass **bar** at the bottom: drag handle (line), **window scale**, optional green **live** dot, **gear** menu.
+Glass **bar** at the bottom: drag handle (line), **window scale**, optional green **live** dot, **gear** menu. On the desktop it is hidden until you need it: **click the avatar once** to show it, click again to hide it. It also hides itself after 10 seconds without mouse movement, but not while a menu or panel is open.
 
 <p align="center">
   <img src="screenshots/AVATAR_M5_victory.gif" alt="Overlay companion on a dark IDE" height="420" />
@@ -50,6 +50,8 @@ Tap the **Scaling** control (left of the live dot / gear). Choose:
 | **×0.5** | Half size |
 | **×1** | Default (~420×560 logical) |
 | **×2** | Double size |
+
+For any size in between, use **Camera & Lighting** → **Window** → **Size**: a slider from ×0.5 to ×3 in steps of 0.1 (double-click it for ×1). The window follows a moment after the slider stops, and the presets and the slider show the same value. Above ×1 only the window and the avatar grow; the glass bar, menus and panels keep their normal size. Below ×1 everything shrinks, so the panels still fit. The whole window always stays on the screen it is on, so on a smaller screen the largest size stops earlier (about ×1.8 on a 1080p screen), and the slider shows the size you got.
 
 Scale is remembered in `config.yaml`.
 
@@ -91,6 +93,7 @@ Loudness drives the green intensity while capturing; silence eases back to mint.
 | **Camera & Lighting** | Camera, lights, avatar transform |
 | **Animations** | Submenu of clips (no drawer) |
 | **Pinned / Windowed** | Toggle overlay vs opaque window (desktop) |
+| **Walk along the bottom** | Walk mode on / off (desktop), see [Settings](#walk-along-the-bottom-desktop) |
 | **Settings** | Overlay mode, Snap to screen, **Directories**, **Animation hotkeys**, **Agents**, **VRoid Hub**, **System** (reset / config path) |
 | **Close** | Quit the companion window (desktop) |
 
@@ -314,6 +317,16 @@ Gear → **Settings**. Section titles share one style: **Overlay mode**, **Snap 
 
 Also toggle from the gear **Pinned / Windowed** item.
 
+### Walk along the bottom (desktop)
+
+Works in overlay mode. The avatar lives along the bottom of the screen, on the taskbar's top edge. It walks for a minute or two, turning round at the edges, then does one other thing for a good while, picked at random — sits on the edge of the taskbar with its legs hanging over it (about 20 minutes), stands, kneels, dances (about 2 minutes), crouches, casts spells, picks things up, jumps, rolls — and walks again. While walking the camera shows the whole figure; your camera settings come back when you turn it off.
+
+When it talks it stands (or stays seated) in a talking pose and now and then waves or poses. It stands still while the mouse is over it, while a menu or panel is open and during a call started by double-clicking it. Drag the glass bar to move it along, or onto another screen.
+
+While walking, the window is a see-through strip across the bottom of the screen: clicks go through it except on the avatar and its bar. Clicking the taskbar may bring the taskbar over the avatar's legs while it sits; it comes back on top in a moment.
+
+Also toggle from the gear **Walk along the bottom** item (footprints).
+
 ### Snap to screen
 
 Tap a cell in the **3×3 pad** (divider separates this from Overlay mode):
@@ -427,4 +440,5 @@ Persistence details: [User settings](user-settings.md).
 - Settings → **Animation hotkeys** binds keys to clips; they fire while the AVATAR window has focus (see [User settings](user-settings.md#motion-deck-motiondeck)). Nothing is bound out of the box, and there is still no OS-wide hotkey — every other action is pointer-driven.  
 - Click outside a drawer/menu (or blur the window on desktop) to dismiss menus.  
 - Drag the avatar or the glass bar to move the window.  
+- In overlay mode the empty, transparent parts of the window let the mouse through to the app underneath; only the avatar's figure, the glass bar and a visible background take it. While a menu or the settings drawer is open, the whole window takes the mouse.  
 - **Double-click the avatar** (Windows) to start a voice call in the Claude desktop app (**Talk to Claude**), and again to end it. Claude may stay minimized; the focus comes back to the window you were in. If Claude is not open, or its call button is not on screen, a short hint says so and nothing is pressed.
