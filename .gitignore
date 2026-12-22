@@ -52,3 +52,6 @@ issues/
 
 # Quaternius UAL source pack (CC0); the converted clips live in avatar/src/assets/avatars/VRMA/UAL
 Universal Animation Library\[Standard\]/
+
+# Owner's local 3D models and reference pictures (third-party, large; do not commit)
+/models/
