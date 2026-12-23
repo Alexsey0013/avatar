@@ -146,6 +146,9 @@ export function AvatarStage() {
     notice: null,
   });
   const [directories, setDirectories] = useState(createDefaultDirectories);
+  // Bumped on every folder pick: picking the same folder again must rescan it,
+  // or the stage waits forever for a model that never reloads.
+  const [avatarLibraryScan, setAvatarLibraryScan] = useState(0);
   const [agentBus, setAgentBus] = useState(createDefaultAgentBus);
   const [motionDeck, setMotionDeck] = useState(createEmptyDeck);
   const [libraryAvatars, setLibraryAvatars] = useState([]);
@@ -594,7 +597,7 @@ export function AvatarStage() {
     return () => {
       cancelled = true;
     };
-  }, [customAvatarMode, directories.avatars.path]);
+  }, [customAvatarMode, directories.avatars.path, avatarLibraryScan]);
 
   useEffect(() => {
     let cancelled = false;
@@ -856,6 +859,7 @@ export function AvatarStage() {
       [kind]: { mode: 'custom', path: picked },
     }));
     if (kind === 'avatars') {
+      setAvatarLibraryScan((count) => count + 1);
       setHubActive(false);
       setAvatarReady(false);
     }
