@@ -10,6 +10,7 @@ import {
   crossFadeAnimationActions,
 } from '../lib/vrmAnimationAction';
 import { polishAnimation } from '../lib/clipPolish';
+import { SEATED_CLIPS, SEATED_POSE_CLIP, createHandRest } from '../lib/handRest';
 import { createSequence } from '../lib/sequence';
 import { bundledVrmaUrls } from '../config/vrmaAssets';
 
@@ -29,6 +30,8 @@ export function useVrmAnimation(vrm) {
   const cache = useRef(new Map());
   const requestGeneration = useRef(0);
   const fadeTimer = useRef(null);
+  const handRest = useRef(null);
+  const seated = useRef(false);
 
   useEffect(() => {
     if (!vrm) return undefined;
@@ -65,6 +68,25 @@ export function useVrmAnimation(vrm) {
     return animation;
   }, []);
 
+  // Where the hands lie when this model sits: measured once, right after it loads.
+  useEffect(() => {
+    if (!vrm) return undefined;
+    let disposed = false;
+    seated.current = false;
+    loadAnimation(bundledVrmaUrls[SEATED_POSE_CLIP])
+      .then((animation) => {
+        if (disposed) return;
+        const rest = createHandRest(vrm);
+        rest.measure(animation.humanoidTracks.rotation);
+        handRest.current = rest;
+      })
+      .catch((error) => console.warn('[avatar] hands on thighs not measured', error));
+    return () => {
+      disposed = true;
+      handRest.current = null;
+    };
+  }, [loadAnimation, vrm]);
+
   const stop = useCallback((fadeSeconds = DEFAULT_FADE, onSettled) => {
     if (fadeTimer.current) {
       clearTimeout(fadeTimer.current);
@@ -77,6 +99,7 @@ export function useVrmAnimation(vrm) {
       return;
     }
 
+    seated.current = false;
     action.fadeOut(fadeSeconds);
     currentAction.current = null;
 
@@ -115,6 +138,9 @@ export function useVrmAnimation(vrm) {
           mixer.current.addEventListener('finished', handleFinished);
         }
 
+        // The mixer must see the clip's own arms, not the corrected ones.
+        handRest.current?.release();
+        seated.current = SEATED_CLIPS.has(bundledIdByUrl.get(url));
         crossFadeAnimationActions(currentAction.current, action, DEFAULT_FADE);
         currentAction.current = action;
       } catch (error) {
@@ -133,6 +159,8 @@ export function useVrmAnimation(vrm) {
       clearTimeout(fadeTimer.current);
       fadeTimer.current = null;
     }
+    handRest.current?.release();
+    seated.current = false;
     currentAction.current?.stop();
     currentAction.current = null;
   }, []);
@@ -184,7 +212,9 @@ export function useVrmAnimation(vrm) {
   }, [stop]);
 
   const update = useCallback((delta) => {
+    handRest.current?.release();
     mixer.current?.update(delta);
+    handRest.current?.update(delta, seated.current);
   }, []);
 
   return {
