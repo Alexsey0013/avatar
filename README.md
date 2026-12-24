@@ -61,6 +61,7 @@ It renders `.vrm` models, plays `.vrma` motion, and drives mouth shapes from liv
 - **Persistent settings** — `config.yaml` across launches ([user settings](docs/user-settings.md))
 - **VRMA animations** — Default greeting + loop, bundled clips, or your own `.vrma` folder from Settings → Directories; **Motion Deck** one-shot hotkeys ([VRMA](docs/animations/vrma.md) · [user settings](docs/user-settings.md#motion-deck-motiondeck))
 - **Local agent bus & MCP** — opt-in loopback server on `127.0.0.1` so scripts and editor agents can play animations, swap avatars and set the environment; the same endpoint is a Streamable HTTP MCP server ([local agent bus](docs/agents/local-bus.md))
+- **Claude Code reactions & voice** *(this fork)* — the avatar waves and speaks when Claude Code needs you or finishes; hooks, Russian phrases and setup in [extras](extras/README.md) (in Russian)
 - **Browser / localhost** — for contributors ([install](docs/getting-started/installation.md))
 
 <p align="center">

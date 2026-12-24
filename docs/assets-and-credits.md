@@ -111,6 +111,12 @@ Custom environment folders (Settings â†’ Directories or `custom/`) are the userâ
 
 ---
 
+## Voice phrases (fork extra)
+
+`extras/voice-ru/` holds 20 AI-generated Russian phrases, **CC BY-NC 4.0**, non-commercial only and not covered by the repository's MIT license. They are not bundled into the app. Credits and terms: [`extras/voice-ru/LICENSE.md`](../extras/voice-ru/LICENSE.md).
+
+---
+
 ## Runtime libraries (not BOOTH assets)
 
 | Package | Role |

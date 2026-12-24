@@ -1,0 +1,27 @@
+{
+  "_comment": "Общий словарь «слова → жест и эмоция на лице» для аватара. Используют: хук после ответа Claude (avatar-react.py) и жесты в звонке (avatar-voice-react.py). Порядок важен: первое совпадение сверху выигрывает. Слова ищутся с начала слова (\"ура\" не сработает внутри \"натура\") в нижнем регистре, «ё» = «е». Жесты — id или названия из list_stage, null — без жеста. Эмоции (expression): happy, relaxed, surprised, sad, angry; seconds — сколько держать, intensity — сила 0..1. ignore — фразы, внутри которых слова не считаются.",
+  "cooldown_seconds": 20,
+  "chance_without_match": 0.0,
+  "voice_chars_per_second": 14,
+  "voice_delay_seconds": -0.6,
+  "_waiting": "Claude ждёт ответа или разрешения: взмах повторяется, пока не ответят (avatar-wait.py). enabled — вкл/выкл, every_seconds — как часто, delay_seconds — через сколько начать, max_minutes — предел.",
+  "waiting": {"enabled": true, "gesture": "Greeting", "expression": "happy", "every_seconds": 7, "delay_seconds": 2, "max_minutes": 180},
+  "_voice": "Фразы вслух (avatar-say.py). quiet_hours — ночью молчит, min_work_seconds — о готовности и вопросе говорит, только если работа шла дольше, waiting_delay_seconds — сколько ждать ответа до фразы, hello_hours — как часто здороваться, call_silence_seconds — молчать столько после слов Claude в звонке. projects: часть пути папки → имя в записях, например {\"folder\": \"my-site\", \"name\": \"site\"} скажет waiting-site-1.mp3; первое совпадение сверху.",
+  "voice": {
+    "enabled": true, "quiet_hours": [23, 8], "min_work_seconds": 60, "waiting_delay_seconds": 5, "hello_hours": 6, "call_silence_seconds": 180,
+    "projects": []
+  },
+  "ignore": [
+    "без ошиб", "нет ошиб", "ошибок нет", "ошибок не", "ошибок 0", "ошибок: 0", "0 ошиб", "ноль ошиб", "ни одной ошиб",
+    "ошибка исправлен", "ошибку исправил", "ошибки исправлен", "ошибки исправил", "исправил ошиб", "исправлена ошиб", "исправлены ошиб",
+    "не сломал", "если не работает", "если не получилось", "если что-то сломал", "не готово", "не сделано"
+  ],
+  "rules": [
+    {"gesture": "Greeting",   "expression": "happy",     "seconds": 6, "intensity": 0.8, "words": ["привет", "здравствуй", "доброе утро", "добрый день", "добрый вечер", "до завтра", "спокойной ночи"]},
+    {"gesture": "Peace Sign", "expression": "happy",     "seconds": 6, "intensity": 0.8, "words": ["готово", "получилось", "работает", "сделано", "отправлено", "выложен", "тесты прошли", "успешно", "ура"]},
+    {"gesture": "Spin",       "expression": "happy",     "seconds": 7, "intensity": 1,   "words": ["отлично", "супер", "классно", "круто", "здорово"]},
+    {"gesture": "Model Pose", "expression": "relaxed",   "seconds": 6, "intensity": 1,   "words": ["смотрите", "вот так", "представляю", "покажу"]},
+    {"gesture": "Squat",      "expression": "sad",       "seconds": 6, "intensity": 1,   "words": ["ошибк", "не получилось", "не вышло", "сломал", "упал", "не работает"]},
+    {"gesture": null,         "expression": "surprised", "seconds": 4, "intensity": 1,   "words": ["ого,", "ого!", "ничего себе", "вот это да", "неожиданно", "странно", "удивительно"]}
+  ]
+}
