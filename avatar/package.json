@@ -66,6 +66,7 @@
       "dist/**/*",
       "electron/**/*",
       "src/lib/stageCommands.js",
+      "src/lib/voicePhrases.js",
       "src/config/animationLookup.js",
       "src/config/environmentSelection.js",
       "src/config/expressions.js",
