@@ -9,11 +9,15 @@ import {
   configureAnimationAction,
   crossFadeAnimationActions,
 } from '../lib/vrmAnimationAction';
+import { polishAnimation } from '../lib/clipPolish';
+import { bundledVrmaUrls } from '../config/vrmaAssets';
 
 const DEFAULT_FADE = 0.65;
 // The cache keys on url, and a custom animations folder mints fresh blob urls on
 // every rescan — old keys can never be hit again, so the map needs a bound.
 const CACHE_LIMIT = 24;
+// Only the clips shipped with the app get corrections; the user's own files play as they are.
+const bundledIdByUrl = new Map(Object.entries(bundledVrmaUrls).map(([id, url]) => [url, id]));
 
 /**
  * @param {import('@pixiv/three-vrm').VRM | null} vrm
@@ -48,6 +52,7 @@ export function useVrmAnimation(vrm) {
     const gltf = await loader.loadAsync(url);
     const animation = gltf.userData.vrmAnimations?.[0];
     if (!animation) throw new Error(`No VRM animation found in ${url}`);
+    polishAnimation(bundledIdByUrl.get(url), animation);
 
     // Map iterates in insertion order, so the first key is the oldest.
     while (cache.current.size >= CACHE_LIMIT) {
