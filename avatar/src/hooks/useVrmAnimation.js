@@ -10,6 +10,7 @@ import {
   crossFadeAnimationActions,
 } from '../lib/vrmAnimationAction';
 import { polishAnimation } from '../lib/clipPolish';
+import { createSequence } from '../lib/sequence';
 import { bundledVrmaUrls } from '../config/vrmaAssets';
 
 const DEFAULT_FADE = 0.65;
@@ -137,42 +138,43 @@ export function useVrmAnimation(vrm) {
   }, []);
 
   const playSequence = useCallback(
-    /** @param {(id: string) => void} [onStep] A clip of the sequence is starting. */
-    (introIds, loopIds, resolveUrl, onStep) => {
+    /**
+     * @param {import('../lib/sequence').SequenceItem[]} intro
+     * @param {import('../lib/sequence').SequenceItem[]} loop
+     * @param {(id: string) => string | null} resolveUrl
+     * @param {{ onStep?: (step: import('../lib/sequence').SequenceStep) => void,
+     *   allowed?: (needs: string) => boolean }} [options] onStep: a clip of the sequence is starting
+     */
+    (intro, loop, resolveUrl, { onStep, allowed } = {}) => {
       if (!vrm || !mixer.current) return cancel;
 
       const generation = ++requestGeneration.current;
-      const toSteps = (ids) => ids.map((id) => ({ id, url: resolveUrl(id) })).filter((step) => step.url);
-      const introSteps = toSteps(introIds);
-      const loopSteps = toSteps(loopIds);
-      if (introSteps.length === 0 && loopSteps.length === 0) return cancel;
+      const nextStep = createSequence(intro, loop, { playable: (id) => Boolean(resolveUrl(id)), allowed });
+      let holdTimer = null;
 
-      const playStep = (steps, index, onFinished) => {
+      const advance = () => {
         if (generation !== requestGeneration.current) return;
-        if (index >= steps.length) {
-          onFinished?.();
-          return;
-        }
+        const step = nextStep();
+        if (!step) return;
 
-        onStep?.(steps[index].id);
-        void play(
-          steps[index].url,
-          'once',
-          () => {
-            if (generation !== requestGeneration.current) return;
-            playStep(steps, index + 1, onFinished);
-          },
-          generation,
-        );
+        onStep?.(step);
+        // A held clip ends by the timer, or at once if it fails to load: only one of them counts.
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          clearTimeout(holdTimer);
+          advance();
+        };
+        if (step.seconds) holdTimer = setTimeout(finish, step.seconds * 1000);
+        void play(resolveUrl(step.id), step.seconds ? 'loop' : 'once', finish, generation);
       };
 
-      const runLoop = () => {
-        if (generation !== requestGeneration.current || loopSteps.length === 0) return;
-        playStep(loopSteps, 0, runLoop);
+      advance();
+      return () => {
+        clearTimeout(holdTimer);
+        cancel();
       };
-
-      playStep(introSteps, 0, runLoop);
-      return cancel;
     },
     [cancel, play, vrm],
   );

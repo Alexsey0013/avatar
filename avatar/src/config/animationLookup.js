@@ -14,8 +14,8 @@
  * @property {AnimationSource} source
  * @property {AnimationPlayback} [playback]
  * @property {string} [vrmaUrl]
- * @property {string[]} [intro]
- * @property {string[]} [sequence]
+ * @property {import('../lib/sequence').SequenceItem[]} [intro]
+ * @property {import('../lib/sequence').SequenceItem[]} [sequence]
  * @property {string} [description]
  * @property {string} [group]
  * @property {boolean} [selectable]

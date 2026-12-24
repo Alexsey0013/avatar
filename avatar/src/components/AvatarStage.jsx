@@ -127,6 +127,7 @@ export function AvatarStage() {
   useBarAutoHide({ enabled: desktopMode && barShown && !menusOpen, hide: () => setBarShown(false) });
   const [windowScale, setWindowScale] = useState(defaultWindowScale);
   const stageScale = splitWindowScale(windowScale).stage;
+  const canvasExtraBottom = desktopMode ? STAGE.barHeight + STAGE.canvasOverflowBottom * stageScale : 0;
   const [selectedAvatarId, setSelectedAvatarId] = useState(defaultAvatarId);
   const [selectedSkinId, setSelectedSkinId] = useState(defaultSkinId);
   const [selectedBg, setSelectedBg] = useState({ type: 'color', value: defaultColor });
@@ -1097,6 +1098,7 @@ export function AvatarStage() {
           width: STAGE.width * stageScale,
           height: STAGE.height * stageScale,
           '--stage-bar-height': `${STAGE.barHeight}px`,
+          '--stage-canvas-extra-bottom': `${canvasExtraBottom}px`,
         }}
       >
         <AvatarStageShell
@@ -1137,6 +1139,7 @@ export function AvatarStage() {
               cameraState={camera}
               feet={avatar.position}
               walkRef={walking.walkRef}
+              extraBottom={canvasExtraBottom}
             />
             <ambientLight intensity={light.intensity} />
             <directionalLight position={light.position} intensity={light.intensity} color={light.color} />

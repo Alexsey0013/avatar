@@ -56,7 +56,7 @@ export function VrmAvatar({
   const updateLipSync = useAmplitudeLipSync(vrm, lipSyncMouthStrength);
   const updateBlink = useBlink(vrm);
   const updateFace = useFaceEmotion(vrm, faceEmotion, onFaceEmotionEnd);
-  useWalkMotion(vrm, yawGroup, walkRef);
+  const canSitOnTaskbar = useWalkMotion(vrm, yawGroup, walkRef, sequenceStep);
 
   useEffect(() => {
     let disposed = false;
@@ -161,8 +161,11 @@ export function VrmAvatar({
         resuming ? [] : (entry.intro ?? []),
         entry.sequence ?? [],
         createVrmaResolver(animationCatalog),
-        (clipId) => {
-          sequenceStep.current = { clipId, key: (sequenceStep.current?.key ?? 0) + 1 };
+        {
+          onStep: ({ id, seat = false }) => {
+            sequenceStep.current = { clipId: id, seat, key: (sequenceStep.current?.key ?? 0) + 1 };
+          },
+          allowed: (needs) => needs === 'taskbar' && canSitOnTaskbar(),
         },
       );
       return () => {
@@ -183,6 +186,7 @@ export function VrmAvatar({
     animationCatalog,
     animationId,
     animationRequest,
+    canSitOnTaskbar,
     cancel,
     onMotionOverlayEnd,
     overlayId,

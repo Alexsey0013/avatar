@@ -4,6 +4,8 @@ export const STAGE = {
   barHeight: 20,
   /** Extra canvas space above the layout box — no top clip. */
   canvasOverflowTop: 180,
+  /** Desktop only: canvas space below the bar, down to the window's bottom. Shown while sitting (CameraController). */
+  canvasOverflowBottom: 100,
   /** Extra canvas space on each side — no side clip. */
   canvasOverflowSide: 120,
 };

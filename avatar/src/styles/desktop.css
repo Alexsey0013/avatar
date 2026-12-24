@@ -11,6 +11,9 @@ html.vox-desktop.vox-walking body {
 }
 
 html.vox-desktop body {
+  /* The body clips: it has to reach the bottom of the window, where the
+     avatar's legs hang while it sits on the taskbar. */
+  min-height: 100vh;
   display: block;
   place-items: unset;
   justify-content: unset;

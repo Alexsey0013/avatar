@@ -27,9 +27,36 @@ export const animationCatalog = [
     label: 'Default',
     source: 'sequence',
     intro: ['vrma-02'],
-    sequence: ['vrma-06', 'vrma-01', 'vrma-03', 'vrma-07', 'vrma-04'],
+    sequence: [
+      'vrma-06',
+      'vrma-01',
+      { id: 'ual-dance', seconds: 15 },
+      'vrma-03',
+      'vrma-07',
+      {
+        steps: [
+          'ual-spell-enter',
+          { id: 'ual-spell-idle', seconds: 2 },
+          'ual-spell-shoot',
+          { id: 'ual-spell-idle', seconds: 2 },
+          'ual-spell-shoot',
+          { id: 'ual-spell-idle', seconds: 1.5 },
+          'ual-spell-exit',
+        ],
+      },
+      'vrma-04',
+      // Much longer than the rest; left out while the window is away from the taskbar.
+      {
+        needs: 'taskbar',
+        steps: [
+          { id: 'ual-sitting-enter', seat: true },
+          { id: 'ual-sitting-idle', seconds: 90, seat: true },
+          'ual-sitting-exit',
+        ],
+      },
+    ],
     group: 'Default',
-    description: 'Greeting, then model pose → full body → peace sign → squat → shoot.',
+    description: 'Greeting, then model pose → full body → dance → peace sign → squat → spell → shoot → sit on the taskbar.',
     selectable: true,
   },
   {

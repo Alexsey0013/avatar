@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useCallback, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import {
@@ -10,6 +10,7 @@ import {
   walkForward,
   walkPixelsPerSecond,
 } from '../lib/walk';
+import { seatLift, taskbarLine } from '../lib/taskbarSeat';
 
 const _camRight = new THREE.Vector3();
 const _toCamera = new THREE.Vector3();
@@ -17,6 +18,22 @@ const _origin = new THREE.Vector3();
 const _forward = new THREE.Vector3();
 const _parentQuat = new THREE.Quaternion();
 const _scale = new THREE.Vector3();
+const _ray = new THREE.Vector3();
+
+/** Sitting down and standing up, seconds: about as long as the clips. */
+const SEAT_SECONDS = 1.1;
+/** How often to look where the taskbar is while seated: the window may be dragged. */
+const SEAT_CHECK_SECONDS = 0.25;
+
+/** World height of a canvas row (clip space) at the avatar's distance. */
+function heightAt(camera, ndcY, origin) {
+  _ray.set(0, ndcY, 0.5).unproject(camera).sub(camera.position);
+  camera.getWorldDirection(_forward).setY(0).normalize();
+  const along = _ray.dot(_forward);
+  if (along <= 1e-6) return NaN;
+  const t = _toCamera.copy(origin).sub(camera.position).dot(_forward) / along;
+  return camera.position.y + _ray.y * t;
+}
 
 /**
  * Walk mode, every frame: asks the behaviour what to do, moves the avatar
@@ -26,11 +43,38 @@ const _scale = new THREE.Vector3();
  * @param {import('@pixiv/three-vrm').VRM | null} vrm
  * @param {React.RefObject<THREE.Group>} yawGroupRef group between the user's framing and vrm.scene
  * @param {React.MutableRefObject<import('./useWalkMode').WalkState> | null} walkRef
+ * @param {React.RefObject<{ seat: boolean } | null>} sequenceStepRef The Default
+ *   sequence's step: with `seat` the avatar sits on the taskbar edge where the
+ *   window stands, without walk mode's strip.
+ * @returns {() => boolean} Is there a taskbar edge in the window to sit on?
  */
-export function useWalkMotion(vrm, yawGroupRef, walkRef) {
-  const { camera } = useThree();
+export function useWalkMotion(vrm, yawGroupRef, walkRef, sequenceStepRef) {
+  const { camera, gl } = useThree();
+  const seat = useRef({ amount: 0, lift: 0, target: 0, wait: 0 });
   const yaw = useRef(0);
   const lastClip = useRef(null);
+
+  /** World metres to raise the avatar so its seat is on the taskbar, null if it cannot sit there. */
+  const measureSeat = useCallback(() => {
+    const parent = yawGroupRef.current?.parent;
+    if (!vrm || !parent) return null;
+    const rect = gl.domElement.getBoundingClientRect();
+    if (rect.height <= 0) return null;
+    parent.getWorldPosition(_origin);
+    vrm.scene.getWorldScale(_scale);
+    const hipsHeight = (vrm.humanoid?.normalizedRestPose?.hips?.position?.[1] ?? 0.9) * _scale.y;
+    const line = taskbarLine(window.screen, window);
+    // The picture's top is the window's, or the canvas's if that starts lower.
+    const row = (y) => 1 - (2 * (y - rect.top)) / rect.height;
+    return seatLift({
+      line,
+      windowHeight: window.innerHeight,
+      lineY: heightAt(camera, row(line), _origin),
+      topY: heightAt(camera, row(Math.max(0, rect.top)), _origin),
+      seatY: _origin.y + SEAT_DROP_HIPS * hipsHeight,
+      hipsHeight,
+    });
+  }, [camera, gl, vrm, yawGroupRef]);
 
   useFrame((_, delta) => {
     const yawGroup = yawGroupRef.current;
@@ -94,10 +138,33 @@ export function useWalkMotion(vrm, yawGroupRef, walkRef) {
       lastClip.current = null;
     }
 
+    const s = seat.current;
+    const seated = !active && Boolean(sequenceStepRef?.current?.seat);
+    if (active) {
+      s.amount = 0;
+    } else if (seated || s.amount > 0) {
+      s.wait -= delta;
+      if (seated && s.wait <= 0) {
+        s.wait = SEAT_CHECK_SECONDS;
+        s.target = measureSeat() ?? 0;
+        if (s.amount === 0) s.lift = s.target;
+      }
+      s.lift += (s.target - s.lift) * Math.min(1, delta * 8);
+      s.amount = Math.min(1, Math.max(0, s.amount + ((seated ? 1 : -1) * delta) / SEAT_SECONDS));
+      vrm.scene.getWorldScale(_scale);
+      drop = (-s.lift * THREE.MathUtils.smoothstep(s.amount, 0, 1)) / (_scale.y || 1);
+    } else {
+      s.wait = 0;
+    }
+
+    if (walk) walk.seatShown = s.amount > 0;
+
     if (yaw.current !== targetYaw) {
       yaw.current = approachAngle(yaw.current, targetYaw, TURN_SPEED * delta);
       yawGroup.rotation.y = yaw.current;
     }
     if (yawGroup.position.y !== -drop) yawGroup.position.y = -drop;
   });
+
+  return useCallback(() => measureSeat() != null, [measureSeat]);
 }

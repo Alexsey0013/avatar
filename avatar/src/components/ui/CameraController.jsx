@@ -21,12 +21,15 @@ const SHIFT_FRAME = 4;
  *
  * @param {{ cameraState: { position: number[], lookAt: number[], fov: number },
  *   feet?: number[],
- *   walkRef?: React.MutableRefObject<import('../../hooks/useWalkMode').WalkState> | null }} props
+ *   walkRef?: React.MutableRefObject<import('../../hooks/useWalkMode').WalkState> | null,
+ *   extraBottom?: number }} props
  *   feet: where the avatar stands (its framing position)
+ *   extraBottom: CSS px of the canvas below the framed picture; drawn only
+ *     while the avatar sits on the taskbar, for its legs to hang there
  */
-export function CameraController({ cameraState, feet = [0, 0, 0], walkRef = null }) {
-  const { camera, size } = useThree();
-  const shifted = useRef(false);
+export function CameraController({ cameraState, feet = [0, 0, 0], walkRef = null, extraBottom = 0 }) {
+  const { camera, gl, size } = useThree();
+  const framed = useRef('');
 
   useEffect(() => {
     camera.fov = cameraState.fov;
@@ -40,11 +43,23 @@ export function CameraController({ cameraState, feet = [0, 0, 0], walkRef = null
     const strip = walk?.active ? walk.strip : null;
 
     if (!strip || size.height <= 0) {
-      if (shifted.current) {
-        shifted.current = false;
-        camera.clearViewOffset();
-        camera.aspect = size.width / size.height;
-        camera.updateProjectionMatrix();
+      // The user's framing is for the picture above `extraBottom`; the rest of
+      // the canvas continues it downwards without changing it.
+      const height = size.height - extraBottom;
+      const showAll = extraBottom <= 0 || height <= 0 || Boolean(walk?.seatShown);
+      const key = `${size.width}x${size.height}-${extraBottom}-${showAll}`;
+      if (framed.current !== key) {
+        framed.current = key;
+        if (height > 0) {
+          camera.aspect = size.width / height;
+          camera.setViewOffset(size.width, height, 0, 0, size.width, size.height);
+        }
+        gl.setScissorTest(false);
+        gl.clear();
+        if (!showAll) {
+          gl.setScissor(0, extraBottom, size.width, height);
+          gl.setScissorTest(true);
+        }
       }
       camera.position.copy(_userPos);
       camera.lookAt(_userLook);
@@ -74,7 +89,10 @@ export function CameraController({ cameraState, feet = [0, 0, 0], walkRef = null
     const fullWidth = size.width * SHIFT_FRAME;
     camera.aspect = fullWidth / size.height;
     camera.setViewOffset(fullWidth, size.height, fullWidth / 2 - walk.x, 0, size.width, size.height);
-    shifted.current = true;
+    if (framed.current !== '') {
+      framed.current = '';
+      gl.setScissorTest(false);
+    }
   });
 
   return null;

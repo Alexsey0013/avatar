@@ -18,6 +18,7 @@ const REPORT_MS = 1000;
  * @property {boolean} talking
  * @property {number} pxPerMeter set by the camera
  * @property {number} lastSeat 0 standing … 1 sitting on the taskbar edge
+ * @property {boolean} seatShown sitting on the taskbar outside walk mode (Default sequence)
  * @property {ReturnType<typeof createWalkBehavior>} behavior
  * @property {(clipId: string) => void} onClip
  * @property {{ stage: HTMLElement, wrapper: HTMLElement, stageCenter0: number, stageDrop: number, shellLeft0: number, shellTop0: number } | null} layout
@@ -52,6 +53,7 @@ export function useWalkMode({ enabled, menusOpen, overlayPlaying, speaking, hove
       talking: false,
       pxPerMeter: 0,
       lastSeat: 0,
+      seatShown: false,
       behavior: createWalkBehavior(),
       onClip: () => {},
       layout: null,

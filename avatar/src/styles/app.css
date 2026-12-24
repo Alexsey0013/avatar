@@ -220,7 +220,7 @@
   transform: translateX(-50%);
   width: calc(100% + var(--stage-canvas-overflow-side) * 2);
   top: calc(-1 * var(--stage-canvas-overflow-top));
-  bottom: var(--stage-bar-height);
+  bottom: calc(var(--stage-bar-height) - var(--stage-canvas-extra-bottom, 0px));
   z-index: 2;
   overflow: visible;
   pointer-events: none;
