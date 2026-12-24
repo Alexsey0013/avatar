@@ -52,6 +52,7 @@ const {
 } = require('./thumbnails.cjs');
 const { createProcessAudio } = require('./process-audio.cjs');
 const { createClaudeCall } = require('./claude-call.cjs');
+const { fitInside, isReachable } = require('./windowPlace.cjs');
 const { createWalkStrip } = require('./walkStrip.cjs');
 
 const WINDOW_STATE_FILE = 'window-state.json';
@@ -131,12 +132,13 @@ function zoomForScale(scale) {
 
 /** Keep the window on the screen it is on, its bottom edge first. */
 function fitToWorkArea(rect) {
-  const { workArea } = screen.getDisplayMatching(rect);
-  const width = Math.min(rect.width, workArea.width);
-  const height = Math.min(rect.height, workArea.height);
-  const x = Math.min(Math.max(rect.x, workArea.x), workArea.x + workArea.width - width);
-  const y = Math.min(Math.max(rect.y, workArea.y), workArea.y + workArea.height - height);
-  return { x: Math.round(x), y: Math.round(y), width, height };
+  return fitInside(rect, screen.getDisplayMatching(rect).workArea);
+}
+
+/** Leave the window where the user put it, unless it cannot be reached there (a screen was unplugged). */
+function keepReachable(rect) {
+  const workAreas = screen.getAllDisplays().map((display) => display.workArea);
+  return isReachable(rect, workAreas) ? rect : fitToWorkArea(rect);
 }
 
 function scaledWindowSize(factor) {
@@ -179,14 +181,16 @@ function applyWindowScale(factor) {
     }, 400);
     return windowScale;
   }
-  mainWindow.setBounds(
-    fitToWorkArea({
-      x: Math.round(centerX - size.width / 2),
-      y: bottomY - size.height,
-      width: size.width,
-      height: size.height,
-    }),
-  );
+  const target = {
+    x: Math.round(centerX - size.width / 2),
+    y: bottomY - size.height,
+    width: size.width,
+    height: size.height,
+  };
+  // The page applies the saved scale at every start: the same size again is no
+  // reason to move a window that stands over the taskbar.
+  const sameSize = bounds.width === size.width && bounds.height === size.height;
+  mainWindow.setBounds(sameSize ? keepReachable(target) : fitToWorkArea(target));
 
   windowScale = nextScale;
   persistWindowState();
@@ -536,7 +540,7 @@ function createWindow() {
   const persisted = readPersistedState();
   const scale = normalizeScale(persisted.windowScale ?? 1);
   const scaledSize = scaledWindowSize(scale);
-  const bounds = persisted.bounds;
+  const bounds = keepReachable({ ...persisted.bounds, ...scaledSize });
   overlayMode = persisted.overlayMode;
   windowScale = scale;
 
