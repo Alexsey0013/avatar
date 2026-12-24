@@ -52,6 +52,8 @@ curl -X POST http://127.0.0.1:47903/v1/command \
 | `avatar.set` | `{ "id": "avatar2" }` | Ids only |
 | `environment.set` | `{ "type": "env", "id": … }`, `{ "type": "color", "value": "#rrggbb" }` or `{ "type": "none" }` | |
 | `audio.source` | `{ "id": "system" }` | Only sources this runtime has — see `/v1/state` |
+| `voice.say` | `{ "id": "ready" }` | Says a recording from the voice folder, with the mouth moving. `ready` picks one of `ready-1`, `ready-2`…; a full name plays that one. Waits for the phrase already sounding |
+| `voice.stop` | — | Falls silent |
 
 > **`mode` is the one thing to get right.** Omitting it means `"select"`: the clip becomes the
 > menu selection and is written to `config.yaml`, exactly as if you had picked it by hand. An
@@ -73,6 +75,7 @@ when the response arrives. The last command wins, exactly as a hotkey does.
   "avatars": [{ "id": "avatar1" }, { "id": "avatar2" }],
   "environments": [{ "id": "stars", "label": "Stars" }],
   "expressions": ["neutral", "happy", "angry", "sad", "relaxed", "surprised"],
+  "phrases": ["ready", "waiting"],
   "audioSources": [{ "id": "system", "label": "Device output (auto)" }],
   "current": {
     "animationId": "default",
@@ -122,9 +125,9 @@ The body is the same shape the app uses internally:
 | `400` | `bad-payload`, `unknown-command` | Malformed request or a command that does not exist |
 | `401` | `unauthorized` | Missing or wrong token |
 | `403` | `forbidden-host`, `forbidden-origin` | Not loopback, or sent by a web page |
-| `404` | `unknown-animation`, `unknown-avatar`, `unknown-environment`, `unknown-audio-source`, `unknown-expression`, `not-found` | The id — or the route — does not exist |
+| `404` | `unknown-animation`, `unknown-avatar`, `unknown-environment`, `unknown-audio-source`, `unknown-expression`, `unknown-phrase`, `not-found` | The id — or the route — does not exist |
 | `405` / `413` / `415` | | Wrong method, body over 16 KB (256 KB on `/mcp`, whose frames carry client metadata), or not `application/json` |
-| `409` | `not-playable-once`, `unsupported-expression` | That clip cannot be a one-shot, play it with `"select"`; or the avatar on stage has no such face |
+| `409` | `not-playable-once`, `unsupported-expression`, `voice-off` | That clip cannot be a one-shot, play it with `"select"`; the avatar on stage has no such face; or the user switched phrases off |
 | `500` | `internal-error` | The window could not be reached — it was closing as the request arrived |
 | `503` | `not-ready` | The window is still starting up, or reloading |
 

@@ -47,9 +47,11 @@ const STATUS_BY_CODE = Object.freeze({
   "unknown-environment": 404,
   "unknown-audio-source": 404,
   "unknown-expression": 404,
+  "unknown-phrase": 404,
   "not-playable-once": 409,
   // A real expression, but the model on stage has no such face.
   "unsupported-expression": 409,
+  "voice-off": 409,
   // Not a stage code: the window has not reported a catalog yet.
   "not-ready": 503,
 });

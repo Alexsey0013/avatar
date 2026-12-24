@@ -33,6 +33,8 @@ export function AvatarStageShell({
   onAnimationChange,
   emotionIds,
   onEmotion,
+  voiceEnabled,
+  onVoiceToggle,
   overlayMode,
   onOverlayModeToggle,
   walkMode,
@@ -211,6 +213,8 @@ export function AvatarStageShell({
           animations={animationCatalog}
           emotionIds={emotionIds}
           onEmotion={onEmotion}
+          voiceEnabled={voiceEnabled}
+          onVoiceToggle={onVoiceToggle}
           overlayMode={overlayMode}
           walkMode={walkMode}
           onWalkModeToggle={onWalkModeToggle}

@@ -12,11 +12,12 @@ const SOURCE_OPTIONS = [
  *     avatars: { mode: string, path: string | null },
  *     animations: { mode: string, path: string | null },
  *     environments: { mode: string, path: string | null },
+ *     voice: { mode: string, path: string | null },
  *   },
  *   onChange: (next: object) => void,
- *   onBrowse: (kind: 'avatars' | 'animations' | 'environments') => void | Promise<void>,
- *   onOpenFolder: (kind: 'avatars' | 'animations' | 'environments') => void | Promise<void>,
- *   onClear: (kind: 'avatars' | 'animations' | 'environments') => void,
+ *   onBrowse: (kind: 'avatars' | 'animations' | 'environments' | 'voice') => void | Promise<void>,
+ *   onOpenFolder: (kind: 'avatars' | 'animations' | 'environments' | 'voice') => void | Promise<void>,
+ *   onClear: (kind: 'avatars' | 'animations' | 'environments' | 'voice') => void,
  *   notice?: string | null,
  * }} props
  */
@@ -39,7 +40,8 @@ export function DirectoriesPanel({
     <div className="directories-panel">
       <p className="panel-note panel-note--compact">
         Point AVATAR at your own folders. Avatars and animations replace the built-in lists;
-        environments stay additive beside Stars / Code / Bloom.
+        environments stay additive beside Stars / Code / Bloom. Voice phrases are recordings the
+        avatar says.
       </p>
 
       {notice && <p className="panel-note directories-panel__notice">{notice}</p>}
@@ -72,6 +74,16 @@ export function DirectoriesPanel({
         onBrowse={() => void onBrowse('environments')}
         onOpen={() => void onOpenFolder('environments')}
         onClear={() => onClear('environments')}
+      />
+
+      <DirectoryRow
+        label="Voice phrases"
+        hint=".mp3 / .wav / .ogg / .m4a"
+        source={directories.voice}
+        onModeChange={(mode) => setMode('voice', mode)}
+        onBrowse={() => void onBrowse('voice')}
+        onOpen={() => void onOpenFolder('voice')}
+        onClear={() => onClear('voice')}
       />
     </div>
   );

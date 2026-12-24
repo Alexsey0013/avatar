@@ -5,6 +5,7 @@ import {
   labelAudioCaptureStatus,
 } from '../../lib/audioCaptureCopy';
 import { getDesktopApi } from '../../lib/desktopMode';
+import { defaultAvatarVoiceVolume } from '../../config/avatarVoice';
 import {
   defaultLipSyncMouthStrength,
   defaultLipSyncSensitivity,
@@ -25,6 +26,10 @@ export function VoicePanel({
   onLipSyncSensitivityChange,
   lipSyncMouthStrength,
   onLipSyncMouthStrengthChange,
+  avatarVoice,
+  onAvatarVoiceChange,
+  phraseCount = 0,
+  onTestPhrase,
 }) {
   const [windowSources, setWindowSources] = useState([]);
   const audioSourceOptions = getAudioSourceOptions();
@@ -178,6 +183,48 @@ export function VoicePanel({
       <button type="button" className="panel-button" onClick={onRestartAudio}>
         Restart audio capture
       </button>
+
+      {desktopApi && (
+        <>
+          <Divider />
+
+          <div className="desktop-toggle-row">
+            <span className="settings-section-title">Say phrases</span>
+            <input
+              type="checkbox"
+              className="panel-checkbox"
+              aria-label="Say phrases"
+              checked={avatarVoice.enabled}
+              onChange={() => onAvatarVoiceChange({ ...avatarVoice, enabled: !avatarVoice.enabled })}
+            />
+          </div>
+          <p className="panel-hint">
+            {phraseCount > 0
+              ? `Recordings from your voice folder: ${phraseCount}.`
+              : 'No recordings yet. Choose a voice folder in Settings → Directories.'}
+          </p>
+          {phraseCount > 0 && avatarVoice.enabled && (
+            <>
+              <SliderRow
+                stacked
+                id="avatar-voice-volume"
+                label="Phrase volume"
+                min={0}
+                max={1}
+                step={0.05}
+                value={avatarVoice.volume}
+                onChange={(volume) => onAvatarVoiceChange({ ...avatarVoice, volume })}
+                onDoubleClick={() =>
+                  onAvatarVoiceChange({ ...avatarVoice, volume: defaultAvatarVoiceVolume })
+                }
+              />
+              <button type="button" className="panel-button" onClick={onTestPhrase}>
+                Say something
+              </button>
+            </>
+          )}
+        </>
+      )}
     </>
   );
 }

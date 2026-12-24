@@ -7,6 +7,7 @@ const crypto = require('node:crypto');
 const AVATAR_EXT = new Set(['.vrm']);
 const ANIM_EXT = new Set(['.vrma']);
 const ENV_EXT = new Set(['.gif', '.png', '.jpg', '.jpeg']);
+const VOICE_EXT = new Set(['.mp3', '.wav', '.ogg', '.m4a']);
 
 /** @type {Map<string, string>} id → absolute file path */
 const fileIndex = new Map();
@@ -48,7 +49,7 @@ function normalizeDir(dirPath) {
 /**
  * @param {string} dirPath
  * @param {Set<string>} allowedExt
- * @param {'avatar' | 'anim' | 'env'} kind
+ * @param {'avatar' | 'anim' | 'env' | 'voice'} kind
  */
 function scanDirectory(dirPath, allowedExt, kind) {
   const dir = normalizeDir(dirPath);
@@ -102,6 +103,13 @@ function scanAnimations(dirPath) {
  */
 function scanEnvironments(dirPath) {
   return scanDirectory(dirPath, ENV_EXT, 'env');
+}
+
+/**
+ * @param {unknown} dirPath
+ */
+function scanVoice(dirPath) {
+  return scanDirectory(dirPath, VOICE_EXT, 'voice');
 }
 
 /**
@@ -168,6 +176,7 @@ module.exports = {
   scanAvatars,
   scanAnimations,
   scanEnvironments,
+  scanVoice,
   readLibraryFile,
   readLibraryFileAsync,
   resolveLibraryPath,

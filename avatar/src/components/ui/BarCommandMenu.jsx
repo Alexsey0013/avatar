@@ -10,6 +10,8 @@ import {
   Pin,
   Settings,
   Smile,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
 import { animationCatalog, getSelectableAnimations } from '../../config/animations';
@@ -46,6 +48,8 @@ export function BarCommandMenu({
   overlayMode,
   walkMode = false,
   onWalkModeToggle,
+  voiceEnabled = false,
+  onVoiceToggle,
   onOpenPanel,
   onAnimationChange,
   onOverlayModeToggle,
@@ -188,6 +192,19 @@ export function BarCommandMenu({
         onClick: () => onWalkModeToggle(),
       });
     }
+  }
+
+  if (onVoiceToggle) {
+    items.push({
+      label: voiceEnabled ? 'Phrases on (Mute)' : 'Phrases muted (Turn on)',
+      icon: voiceEnabled ? (
+        <Volume2 size={ICON} strokeWidth={STROKE} />
+      ) : (
+        <VolumeX size={ICON} strokeWidth={STROKE} />
+      ),
+      pressed: voiceEnabled,
+      onClick: () => onVoiceToggle(),
+    });
   }
 
   items.push({

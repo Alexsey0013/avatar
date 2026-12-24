@@ -44,6 +44,7 @@ const {
   scanAnimations,
   scanAvatars,
   scanEnvironments,
+  scanVoice,
 } = require('./user-library.cjs');
 const {
   configureThumbnailCache,
@@ -1040,6 +1041,11 @@ ipcMain.handle('library:scan-animations', (event, dirPath) => {
 ipcMain.handle('library:scan-environments', (event, dirPath) => {
   assertTrustedLibrarySender(event);
   return scanEnvironments(dirPath);
+});
+
+ipcMain.handle('library:scan-voice', (event, dirPath) => {
+  assertTrustedLibrarySender(event);
+  return scanVoice(dirPath);
 });
 
 ipcMain.handle('library:read-file', async (event, id) => {

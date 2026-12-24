@@ -204,6 +204,23 @@ test('resolveStageCommand mutates nothing', () => {
   assert.deepEqual(catalog, bundled);
 });
 
+test('voice.say takes a phrase or one variant and respects the switch', () => {
+  const voiced = { ...context, phraseNames: ['ready-1', 'ready-2', 'hello'], voiceEnabled: true };
+  assert.deepEqual(action(resolveStageCommand('voice.say', { id: ' Ready ' }, voiced)), {
+    kind: 'voice.say',
+    phrase: 'ready',
+  });
+  assert.equal(action(resolveStageCommand('voice.say', { id: 'ready-2' }, voiced)).phrase, 'ready-2');
+  assert.equal(resolveStageCommand('voice.say', {}, voiced).code, 'bad-payload');
+  assert.equal(resolveStageCommand('voice.say', { id: 'bye' }, voiced).code, 'unknown-phrase');
+  assert.equal(resolveStageCommand('voice.say', { id: 'hello' }, context).code, 'unknown-phrase');
+  assert.equal(
+    resolveStageCommand('voice.say', { id: 'hello' }, { ...voiced, voiceEnabled: false }).code,
+    'voice-off',
+  );
+  assert.deepEqual(action(resolveStageCommand('voice.stop', undefined, context)), { kind: 'voice.stop' });
+});
+
 test('expression.set fills in the hold and strength', () => {
   assert.deepEqual(action(resolveStageCommand('expression.set', { id: ' Happy ' }, context)), {
     kind: 'expression.set',

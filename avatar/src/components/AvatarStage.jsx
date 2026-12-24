@@ -22,6 +22,7 @@ import {
   defaultSkinId,
   resolveAvatarPath,
 } from '../config/avatars';
+import { createDefaultAvatarVoice } from '../config/avatarVoice';
 import { createDefaultAgentBus } from '../config/agentBus';
 import { NEUTRAL_EXPRESSION } from '../config/expressions';
 import { defaultAvatar, defaultCamera, defaultLight, STAGE } from '../config/defaults';
@@ -33,6 +34,7 @@ import {
   snapshotUserSettings,
 } from '../config/userSettings';
 import { useAudioSource } from '../hooks/useAudioSource';
+import { useVoicePhrases } from '../hooks/useVoicePhrases';
 import { useAgentBus } from '../hooks/useAgentBus';
 import { useStageCommands } from '../hooks/useStageCommands';
 import { getDesktopApi, getLibraryApi, isDesktopMode } from '../lib/desktopMode';
@@ -43,6 +45,7 @@ import {
   loadLibraryAnimations,
   loadLibraryAvatars,
   loadLibraryEnvironments,
+  loadLibraryVoice,
   revokeAnimationBlobUrls,
   revokeAvatarBlobUrls,
   revokeEnvironmentBlobUrls,
@@ -50,6 +53,7 @@ import {
 import { loadUserSettings, resetUserSettings, saveUserSettings } from '../lib/userSettingsStore';
 import { revokeThumbnailUrls } from '../lib/thumbnails';
 import { revokeEnvironmentThumbnailUrls } from '../lib/environmentThumbnails';
+import { phraseGroup } from '../lib/voicePhrases';
 import { resolveLiveDotMode } from '../lib/liveDot';
 import { VrmAvatar } from './avatar/VrmAvatar';
 import { AvatarStageShell } from './avatar/AvatarStageShell';
@@ -143,6 +147,10 @@ export function AvatarStage() {
   const [audioSourceId, setAudioSourceId] = useState(getDefaultAudioSourceId);
   const [lipSyncSensitivity, setLipSyncSensitivity] = useState(defaultLipSyncSensitivity);
   const [lipSyncMouthStrength, setLipSyncMouthStrength] = useState(defaultLipSyncMouthStrength);
+  const [avatarVoice, setAvatarVoice] = useState(createDefaultAvatarVoice);
+  const [voicePhrases, setVoicePhrases] = useState([]);
+  // Bumped on a folder pick: picking the same folder again finds new recordings.
+  const [voiceScan, setVoiceScan] = useState(0);
   const [settingsPath, setSettingsPath] = useState(null);
   // Session-only: a VRoid Hub character is never persisted to config.yaml
   // (kept in memory only, per VRoid Hub's licensing rules for linked-app
@@ -180,9 +188,9 @@ export function AvatarStage() {
   const desktopApi = getDesktopApi();
 
   const {
-    level,
+    level: capturedLevel,
     levelRef,
-    speaking,
+    speaking: capturedSpeech,
     status: audioStatus,
     error: audioError,
     windowCaptureScope,
@@ -198,6 +206,21 @@ export function AvatarStage() {
     },
   );
 
+  const {
+    say: sayPhrase,
+    stop: stopVoice,
+    playing: phrasePlaying,
+    level: phraseLevel,
+    speaking: phraseSpeech,
+  } = useVoicePhrases({
+    phrases: voicePhrases,
+    enabled: avatarVoice.enabled,
+    volume: avatarVoice.volume,
+  });
+  // The avatar's own words move its mouth before anything it hears.
+  const level = phrasePlaying ? phraseLevel : capturedLevel;
+  const speaking = phrasePlaying ? phraseSpeech : capturedSpeech;
+
   // "Walk" mode: the window becomes a strip along the bottom of the screen
   // and the avatar lives in it. Overlay mode only: the strip must let clicks
   // through to the taskbar and the apps above it.
@@ -209,7 +232,7 @@ export function AvatarStage() {
     hoverAreaRef,
   });
 
-  const lipSyncEnabled = audioSourceId !== 'none' && audioStatus === 'active';
+  const lipSyncEnabled = phrasePlaying || (audioSourceId !== 'none' && audioStatus === 'active');
   const liveDotMode = resolveLiveDotMode({
     audioSourceId,
     audioStatus,
@@ -238,6 +261,7 @@ export function AvatarStage() {
     setAudioSourceId(settings.audioSourceId);
     setLipSyncSensitivity(settings.lipSyncSensitivity);
     setLipSyncMouthStrength(settings.lipSyncMouthStrength);
+    setAvatarVoice(settings.avatarVoice ?? createDefaultAvatarVoice());
     setWindowSourceId(settings.windowSourceId);
     setWindowSourceName(settings.windowSourceName);
     setOverlayMode(settings.overlayMode);
@@ -327,6 +351,7 @@ export function AvatarStage() {
         audioSourceId,
         lipSyncSensitivity,
         lipSyncMouthStrength,
+        avatarVoice,
         windowSourceId,
         windowSourceName,
         overlayMode,
@@ -352,6 +377,7 @@ export function AvatarStage() {
     audioSourceId,
     lipSyncSensitivity,
     lipSyncMouthStrength,
+    avatarVoice,
     windowSourceId,
     windowSourceName,
     overlayMode,
@@ -432,9 +458,27 @@ export function AvatarStage() {
   // Runtime-dependent, but the runtime cannot change while the app is open.
   const audioSourceIds = useMemo(() => getAudioSourceOptions().map((option) => option.id), []);
 
+  const phraseNames = useMemo(() => voicePhrases.map((entry) => entry.name), [voicePhrases]);
+
   const commandContext = useMemo(
-    () => ({ animationCatalog, avatarIds, environmentIds, audioSourceIds, emotionIds: avatarEmotions }),
-    [animationCatalog, avatarIds, environmentIds, audioSourceIds, avatarEmotions],
+    () => ({
+      animationCatalog,
+      avatarIds,
+      environmentIds,
+      audioSourceIds,
+      emotionIds: avatarEmotions,
+      phraseNames,
+      voiceEnabled: avatarVoice.enabled,
+    }),
+    [
+      animationCatalog,
+      avatarIds,
+      environmentIds,
+      audioSourceIds,
+      avatarEmotions,
+      phraseNames,
+      avatarVoice.enabled,
+    ],
   );
 
   // Single trigger surface: the panels below and, later, hotkeys and the local
@@ -453,6 +497,8 @@ export function AvatarStage() {
       setSelectedSkinId,
       setSelectedBg,
       setAudioSourceId,
+      sayPhrase,
+      stopVoice,
     },
   });
 
@@ -479,6 +525,7 @@ export function AvatarStage() {
           ...appearanceCustomEnvironments.map((entry) => ({ id: entry.id, label: entry.label })),
         ],
         expressions: [NEUTRAL_EXPRESSION, ...(avatarEmotions ?? [])],
+        phrases: [...new Set(phraseNames.map(phraseGroup))],
         audioSources: getAudioSourceOptions().map((option) => ({
           id: option.id,
           label: option.label,
@@ -499,6 +546,7 @@ export function AvatarStage() {
       animationCatalog,
       avatarIds,
       appearanceCustomEnvironments,
+      phraseNames,
       animationId,
       motionOverlay,
       avatarEmotions,
@@ -525,6 +573,16 @@ export function AvatarStage() {
   const faceToken = faceEmotion?.token ?? 0;
   const handleFaceEmotionEnd = useCallback(() => setEndedEmotion(faceToken), [faceToken]);
   const handleEmotion = useCallback((id) => runCommand('expression.set', { id }), [runCommand]);
+
+  const handleVoiceToggle = useCallback(
+    () => setAvatarVoice((prev) => ({ ...prev, enabled: !prev.enabled })),
+    [],
+  );
+  const handleTestPhrase = useCallback(() => {
+    const names = phraseNames.map(phraseGroup);
+    if (names.length === 0) return;
+    void sayPhrase(names[Math.floor(Math.random() * names.length)]);
+  }, [phraseNames, sayPhrase]);
 
   const motionDeckState = useMotionDeck({
     deck: motionDeck,
@@ -762,6 +820,28 @@ export function AvatarStage() {
     };
   }, [directories.environments.mode, directories.environments.path]);
 
+  const voiceFolder =
+    desktopMode && directories.voice?.mode === 'custom' ? directories.voice.path : null;
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function refreshVoiceLibrary() {
+      const { phrases, error } = voiceFolder
+        ? await loadLibraryVoice(voiceFolder)
+        : { phrases: [], error: null };
+      if (cancelled) return;
+      // The folder stays chosen on an error: a drive may only be unplugged.
+      setVoicePhrases(phrases);
+      if (error) setDirectoriesNotice(error);
+    }
+
+    void refreshVoiceLibrary();
+    return () => {
+      cancelled = true;
+    };
+  }, [voiceFolder, voiceScan]);
+
   useEffect(() => {
     // Bytes are held for the environment on stage and, while one is being read,
     // for the outgoing one the stage is still showing — never for the whole
@@ -869,6 +949,12 @@ export function AvatarStage() {
           );
           return;
         }
+      } else if (kind === 'voice') {
+        const scanned = await api.scanVoice(picked);
+        if (!scanned.length) {
+          setDirectoriesNotice('No recordings in that folder. Keeping the current voice source.');
+          return;
+        }
       }
     } catch (error) {
       setDirectoriesNotice(
@@ -887,6 +973,7 @@ export function AvatarStage() {
       setHubActive(false);
       setAvatarReady(false);
     }
+    if (kind === 'voice') setVoiceScan((count) => count + 1);
   }, []);
 
   const handleOpenDirectory = useCallback(
@@ -1119,6 +1206,8 @@ export function AvatarStage() {
           onAnimationChange={handleAnimationChange}
           emotionIds={avatarEmotions}
           onEmotion={handleEmotion}
+          voiceEnabled={avatarVoice.enabled}
+          onVoiceToggle={voicePhrases.length > 0 ? handleVoiceToggle : undefined}
           overlayMode={overlayMode}
           onOverlayModeToggle={handleOverlayModeToggle}
           walkMode={walkMode}
@@ -1212,6 +1301,10 @@ export function AvatarStage() {
               onLipSyncSensitivityChange={setLipSyncSensitivity}
               lipSyncMouthStrength={lipSyncMouthStrength}
               onLipSyncMouthStrengthChange={setLipSyncMouthStrength}
+              avatarVoice={avatarVoice}
+              onAvatarVoiceChange={setAvatarVoice}
+              phraseCount={voicePhrases.length}
+              onTestPhrase={handleTestPhrase}
             />
           )}
 

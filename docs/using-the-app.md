@@ -208,6 +208,7 @@ Gear → **Voice**.
 - Status shows a short plain-language line (for example **Capturing (local)** or **Pick a window…**), not raw codes.
 - A privacy note in the panel states that lip sync analyses levels **locally** — nothing is uploaded.
 - Use **Restart audio capture** if OS permissions or devices change; on permission denial, desktop builds can open system privacy settings.
+- **Say phrases** (desktop): the avatar speaks your own recordings, mouth included, when a local agent asks for one ([`voice.say`](agents/local-bus.md#commands)). Choose the folder in Settings → Directories → **Voice phrases**; one file per phrase, and `ready-1.mp3`, `ready-2.mp3` are variants of `ready`. The panel has the switch, the volume and **Say something**; the speaker button in the gear menu mutes quickly.
 - Mouth shapes are **amplitude-based** (not phoneme ASR). See [Lip sync](voice/lip-sync.md) and [Audio sources](voice/audio-sources.md) (permissions + privacy).
 
 <p align="center">

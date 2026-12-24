@@ -15,7 +15,8 @@ import { resolveStageCommand } from '../lib/stageCommands';
  * @param {import('../lib/stageCommands').StageCommandContext} args.context
  * @param {{ selectedAvatarId: string, hubActive: boolean }} args.current What
  * is on stage now — needed to tell a real change from a no-op.
- * @param {Object} args.setters The stage's own `useState` setters.
+ * @param {Object} args.setters The stage's own `useState` setters, and what
+ * makes the avatar speak.
  * @returns {{
  *   runCommand: (command: string, payload?: unknown) =>
  *     import('../lib/stageCommands').StageCommandResult,
@@ -35,6 +36,8 @@ export function useStageCommands({ context, current, setters }) {
     setSelectedSkinId,
     setSelectedBg,
     setAudioSourceId,
+    sayPhrase,
+    stopVoice,
   } = setters;
 
   const applyAction = useCallback(
@@ -97,6 +100,14 @@ export function useStageCommands({ context, current, setters }) {
           setAudioSourceId(action.audioSourceId);
           break;
 
+        case 'voice.say':
+          void sayPhrase(action.phrase);
+          break;
+
+        case 'voice.stop':
+          stopVoice();
+          break;
+
         default:
           break;
       }
@@ -114,6 +125,8 @@ export function useStageCommands({ context, current, setters }) {
       setSelectedSkinId,
       setSelectedBg,
       setAudioSourceId,
+      sayPhrase,
+      stopVoice,
     ],
   );
 

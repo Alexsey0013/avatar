@@ -61,6 +61,7 @@ contextBridge.exposeInMainWorld('voxDesktop', {
   scanLibraryAvatars: (dirPath) => ipcRenderer.invoke('library:scan-avatars', dirPath),
   scanLibraryAnimations: (dirPath) => ipcRenderer.invoke('library:scan-animations', dirPath),
   scanLibraryEnvironments: (dirPath) => ipcRenderer.invoke('library:scan-environments', dirPath),
+  scanLibraryVoice: (dirPath) => ipcRenderer.invoke('library:scan-voice', dirPath),
   readLibraryFile: (id) => ipcRenderer.invoke('library:read-file', id),
   getThumbnail: (id) => ipcRenderer.invoke('thumbnail:get', id),
   putThumbnail: (id, png) => ipcRenderer.invoke('thumbnail:put', id, png),

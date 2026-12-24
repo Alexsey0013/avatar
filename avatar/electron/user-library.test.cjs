@@ -11,6 +11,7 @@ const {
   scanAnimations,
   scanAvatars,
   scanEnvironments,
+  scanVoice,
 } = require("./user-library.cjs");
 
 /**
@@ -44,6 +45,13 @@ test("scans .vrma files into sorted, labelled entries", (context) => {
       ["victory pose", "victory_pose.vrma"],
     ],
   );
+});
+
+test("scans recordings for the voice folder", (context) => {
+  const root = fixture(context, { "ready-1.mp3": "a", "ready-2.WAV": "b", "phrases.txt": "text" });
+  const scanned = scanVoice(root);
+  assert.deepEqual(scanned.map((entry) => entry.fileName), ["ready-1.mp3", "ready-2.WAV"]);
+  assert.equal(readLibraryFile(scanned[0].id).toString(), "a");
 });
 
 // .vrm and .vrma differ by one character, so a prefix or `includes` check would

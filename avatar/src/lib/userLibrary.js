@@ -1,4 +1,5 @@
 import { getLibraryApi } from './desktopMode';
+import { phraseNameFromFile } from './voicePhrases';
 
 const customEnvGlow = {
   strong: 'rgba(190, 175, 230, 0.52)',
@@ -192,6 +193,30 @@ export async function loadLibraryEnvironments(dirPath) {
     return {
       environments: [],
       error: error instanceof Error ? error.message : 'Failed to load environment folder.',
+    };
+  }
+}
+
+/**
+ * List the recordings of a user folder. The sound itself is read when a phrase
+ * is said, so a file replaced in place needs no rescan.
+ * @param {string} dirPath
+ * @returns {Promise<{ phrases: import('./voicePhrases').VoicePhrase[], error: string | null }>}
+ */
+export async function loadLibraryVoice(dirPath) {
+  const api = getLibraryApi();
+  if (!api) return { phrases: [], error: 'Library API unavailable.' };
+  try {
+    if (!(await api.pathExists(dirPath))) return { phrases: [], error: 'Voice folder not found.' };
+    const scanned = await api.scanVoice(dirPath);
+    return {
+      phrases: scanned.map((entry) => ({ id: entry.id, name: phraseNameFromFile(entry.fileName) })),
+      error: null,
+    };
+  } catch (error) {
+    return {
+      phrases: [],
+      error: error instanceof Error ? error.message : 'Failed to load voice folder.',
     };
   }
 }

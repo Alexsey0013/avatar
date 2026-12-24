@@ -1,4 +1,5 @@
 import { createDefaultAgentBus, normalizeAgentBus } from './agentBus';
+import { createDefaultAvatarVoice, normalizeAvatarVoice } from './avatarVoice';
 import { defaultAnimationId } from './animations';
 import { getDefaultAudioSourceId } from './audioSources';
 import { defaultAvatarId, defaultSkinId } from './avatars';
@@ -27,12 +28,13 @@ export function createDefaultDirectorySource() {
   return { mode: 'default', path: null };
 }
 
-/** @returns {{ avatars: ReturnType<typeof createDefaultDirectorySource>, animations: ReturnType<typeof createDefaultDirectorySource>, environments: ReturnType<typeof createDefaultDirectorySource> }} */
+/** @returns {{ avatars: ReturnType<typeof createDefaultDirectorySource>, animations: ReturnType<typeof createDefaultDirectorySource>, environments: ReturnType<typeof createDefaultDirectorySource>, voice: ReturnType<typeof createDefaultDirectorySource> }} */
 export function createDefaultDirectories() {
   return {
     avatars: createDefaultDirectorySource(),
     animations: createDefaultDirectorySource(),
     environments: createDefaultDirectorySource(),
+    voice: createDefaultDirectorySource(),
   };
 }
 
@@ -61,6 +63,7 @@ export function createDefaultUserSettings() {
     audioSourceId: getDefaultAudioSourceId(),
     lipSyncSensitivity: defaultLipSyncSensitivity,
     lipSyncMouthStrength: defaultLipSyncMouthStrength,
+    avatarVoice: createDefaultAvatarVoice(),
     windowSourceId: null,
     windowSourceName: null,
     overlayMode: true,
@@ -154,6 +157,7 @@ function normalizeDirectories(raw) {
     avatars: normalizeDirectorySource(data.avatars),
     animations: normalizeDirectorySource(data.animations),
     environments: normalizeDirectorySource(data.environments),
+    voice: normalizeDirectorySource(data.voice),
   };
 }
 
@@ -210,6 +214,7 @@ export function normalizeUserSettings(raw) {
     audioSourceId: asString(data.audioSourceId, defaults.audioSourceId),
     lipSyncSensitivity: normalizeLipSyncSensitivity(data.lipSyncSensitivity),
     lipSyncMouthStrength: normalizeLipSyncMouthStrength(data.lipSyncMouthStrength),
+    avatarVoice: normalizeAvatarVoice(data.avatarVoice),
     windowSourceId: typeof data.windowSourceId === 'string' ? data.windowSourceId : null,
     windowSourceName: typeof data.windowSourceName === 'string' ? data.windowSourceName : null,
     overlayMode: data.overlayMode !== false,
@@ -243,6 +248,7 @@ export function snapshotUserSettings(state) {
     audioSourceId: state.audioSourceId,
     lipSyncSensitivity: state.lipSyncSensitivity,
     lipSyncMouthStrength: state.lipSyncMouthStrength,
+    avatarVoice: state.avatarVoice,
     windowSourceId: state.windowSourceId ?? null,
     windowSourceName: state.windowSourceName ?? null,
     overlayMode: state.overlayMode,

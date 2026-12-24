@@ -13,6 +13,7 @@ import {
   resolveAnimationId,
 } from '../config/animationLookup.js';
 import { normalizeEnvironmentSelection } from '../config/environmentSelection.js';
+import { findPhrases, phraseGroup } from './voicePhrases.js';
 import {
   DEFAULT_EMOTION_SECONDS,
   EMOTION_IDS,
@@ -35,6 +36,8 @@ import {
  * @property {string[]} audioSourceIds
  * @property {string[] | null} [emotionIds] Emotions the loaded model can show;
  *   null until the first model has loaded.
+ * @property {string[]} [phraseNames] Recordings in the user's voice folder.
+ * @property {boolean} [voiceEnabled] The user's switch for spoken phrases.
  */
 
 /**
@@ -49,7 +52,9 @@ import {
  *   | { kind: 'expression.set', expression: string, seconds: number, intensity: number }
  *   | { kind: 'avatar.set', avatarId: string }
  *   | { kind: 'environment.set', selection: EnvironmentSelection }
- *   | { kind: 'audio.source', audioSourceId: string }} StageAction
+ *   | { kind: 'audio.source', audioSourceId: string }
+ *   | { kind: 'voice.say', phrase: string }
+ *   | { kind: 'voice.stop' }} StageAction
  */
 
 /**
@@ -61,7 +66,7 @@ import {
  * @typedef {'unknown-command' | 'bad-payload' | 'unknown-animation'
  *   | 'unknown-avatar' | 'unknown-environment' | 'unknown-audio-source'
  *   | 'unknown-expression' | 'unsupported-expression'
- *   | 'not-playable-once'} StageErrorCode
+ *   | 'not-playable-once' | 'unknown-phrase' | 'voice-off'} StageErrorCode
  */
 
 export const STAGE_COMMANDS = Object.freeze([
@@ -72,6 +77,8 @@ export const STAGE_COMMANDS = Object.freeze([
   'avatar.set',
   'environment.set',
   'audio.source',
+  'voice.say',
+  'voice.stop',
 ]);
 
 /**
@@ -152,6 +159,7 @@ export function resolveStageCommand(command, payload, context) {
   const environmentIds = Array.isArray(source.environmentIds) ? source.environmentIds : [];
   const audioSourceIds = Array.isArray(source.audioSourceIds) ? source.audioSourceIds : [];
   const emotionIds = Array.isArray(source.emotionIds) ? source.emotionIds : null;
+  const phraseNames = Array.isArray(source.phraseNames) ? source.phraseNames : [];
 
   switch (command) {
     case 'animation.play': {
@@ -260,6 +268,21 @@ export function resolveStageCommand(command, payload, context) {
 
       return { ok: true, action: { kind: 'audio.source', audioSourceId } };
     }
+
+    case 'voice.say': {
+      const phrase = readId(payload)?.toLowerCase();
+      if (!phrase) return fail('bad-payload', 'voice.say needs an id: { "id": "ready" }.');
+      if (source.voiceEnabled === false) return fail('voice-off', 'Voice phrases are switched off.');
+      if (findPhrases(phraseNames, phrase).length === 0) {
+        const known = [...new Set(phraseNames.map(phraseGroup))].join(', ');
+        return fail('unknown-phrase', `No phrase "${phrase}". Known: ${known || 'none, no voice folder'}.`);
+      }
+
+      return { ok: true, action: { kind: 'voice.say', phrase } };
+    }
+
+    case 'voice.stop':
+      return { ok: true, action: { kind: 'voice.stop' } };
 
     default:
       return fail(

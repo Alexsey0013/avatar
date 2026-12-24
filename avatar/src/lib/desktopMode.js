@@ -33,6 +33,7 @@ export function getLibraryApi() {
     scanAvatars: (dirPath) => desktop.scanLibraryAvatars(dirPath),
     scanAnimations: (dirPath) => desktop.scanLibraryAnimations(dirPath),
     scanEnvironments: (dirPath) => desktop.scanLibraryEnvironments(dirPath),
+    scanVoice: (dirPath) => desktop.scanLibraryVoice(dirPath),
     readFile: (id) => desktop.readLibraryFile(id),
     getThumbnail: (id) => desktop.getThumbnail?.(id) ?? Promise.resolve(null),
     putThumbnail: (id, png) => desktop.putThumbnail?.(id, png) ?? Promise.resolve(false),
