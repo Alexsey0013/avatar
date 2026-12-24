@@ -14,6 +14,11 @@ describe('appNameFromTitle', () => {
     assert.equal(appNameFromTitle('a - b - Brave'), 'brave');
   });
 
+  it('takes a long dash for a separator as well', () => {
+    assert.equal(appNameFromTitle('Plan - part 2 — Claude'), 'claude');
+    assert.equal(appNameFromTitle('Plan – Claude'), 'claude');
+  });
+
   it('uses the whole title when there is no separator', () => {
     assert.equal(appNameFromTitle(' Claude '), 'claude');
     assert.equal(appNameFromTitle(null), '');
@@ -39,6 +44,13 @@ describe('resolveWindowSourceId', () => {
   it('falls back to the same app when the document part of the title changed', () => {
     assert.equal(resolveWindowSourceId(sources, 'window:1:0', 'Old chat - Claude'), 'window:200:0');
     assert.equal(resolveWindowSourceId(sources, 'window:1:0', 'Claude'), 'window:200:0');
+  });
+
+  it('finds the app again whichever dash its titles use', () => {
+    const now = [{ id: 'window:9:0', name: 'New chat — Claude' }];
+    for (const saved of ['Old chat — Claude', 'Old chat - Claude', 'Claude']) {
+      assert.equal(resolveWindowSourceId(now, 'window:1:0', saved), 'window:9:0');
+    }
   });
 
   it('does not match a browser tab that only mentions the app', () => {

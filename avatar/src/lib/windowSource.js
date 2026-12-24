@@ -6,10 +6,11 @@
  * Many apps put the document first and their own name last
  * ("My chat - Claude", "Some page - Google Chrome"), and that first part
  * changes all the time. So when the full title is gone we fall back to the
- * app name after the last " - ".
+ * app name after the last " - " (a long dash counts too: the Claude app
+ * switched to "My chat — Claude").
  */
 
-const APP_NAME_SEPARATOR = ' - ';
+const APP_NAME_SEPARATOR = / [-–—] /;
 
 /** @param {unknown} value */
 function normalizeTitle(value) {
@@ -21,9 +22,7 @@ function normalizeTitle(value) {
  * @param {unknown} title
  */
 export function appNameFromTitle(title) {
-  const normalized = normalizeTitle(title);
-  const cut = normalized.lastIndexOf(APP_NAME_SEPARATOR);
-  return cut === -1 ? normalized : normalized.slice(cut + APP_NAME_SEPARATOR.length).trim();
+  return normalizeTitle(title).split(APP_NAME_SEPARATOR).at(-1).trim();
 }
 
 /**
