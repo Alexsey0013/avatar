@@ -388,7 +388,7 @@ function agentBusStatus() {
  * The renderer's own command resolver, loaded from source rather than
  * reimplemented here: panels, hotkeys and the bus share one set of command
  * names and one set of error codes. It is ESM and this file is CommonJS,
- * hence the dynamic import — and why src/lib/stageCommands.js and the two
+ * hence the dynamic import — and why src/lib/stageCommands.js and the three
  * config modules it pulls in are listed in package.json's build.files.
  */
 async function stageResolver() {

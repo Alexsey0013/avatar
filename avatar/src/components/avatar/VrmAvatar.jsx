@@ -11,8 +11,10 @@ import {
 } from '../../config/animations';
 import { useAmplitudeLipSync, resetLipSyncExpressions } from '../../hooks/useAmplitudeLipSync';
 import { useBlink } from '../../hooks/useBlink';
+import { useFaceEmotion } from '../../hooks/useFaceEmotion';
 import { useVrmAnimation } from '../../hooks/useVrmAnimation';
 import { useWalkMotion } from '../../hooks/useWalkMotion';
+import { mapEmotions } from '../../lib/faceEmotion';
 
 const loader = new GLTFLoader();
 loader.register((parser) => new VRMLoaderPlugin(parser));
@@ -24,6 +26,8 @@ export function VrmAvatar({
   animationRequest = 0,
   motionOverlay = null,
   onMotionOverlayEnd,
+  faceEmotion = null,
+  onFaceEmotionEnd,
   avatarPosition,
   avatarRotation,
   audioLevel = 0,
@@ -42,6 +46,8 @@ export function VrmAvatar({
   // What the selection was when a one-shot took the stage, so the effect can
   // tell "the gesture ended" from "the selection changed" once it clears.
   const resumeRef = useRef(null);
+  // The clip of a sequence now playing, for the faces that go with it.
+  const sequenceStep = useRef(null);
   const overlayId = motionOverlay?.animationId ?? null;
   // Read only by the effect's dependency list: it is what re-fires the same clip.
   const overlayToken = motionOverlay?.token ?? 0;
@@ -49,6 +55,7 @@ export function VrmAvatar({
   const { play, playSequence, cancel, returnToRest, update: updateMixer } = useVrmAnimation(vrm);
   const updateLipSync = useAmplitudeLipSync(vrm, lipSyncMouthStrength);
   const updateBlink = useBlink(vrm);
+  const updateFace = useFaceEmotion(vrm, faceEmotion, onFaceEmotionEnd);
   useWalkMotion(vrm, yawGroup, walkRef);
 
   useEffect(() => {
@@ -82,10 +89,19 @@ export function VrmAvatar({
         // the user's framing transform lives on the wrapper group below instead.
         VRMUtils.rotateVRM0(vrmData);
 
+        // Culling tests the bounds of the pose a mesh was first drawn in, so with a
+        // close camera the face vanished once a clip had moved the head elsewhere.
+        // It is the only model on stage: there is nothing to gain from it.
+        vrmData.scene.traverse((node) => {
+          node.frustumCulled = false;
+        });
+
         loaded = vrmData;
         container?.add(vrmData.scene);
         setVrm(vrmData);
-        onLoaded?.();
+        onLoaded?.({
+          emotions: Object.keys(mapEmotions(Object.keys(vrmData.expressionManager?.expressionMap ?? {}))),
+        });
       },
       undefined,
       () => {
@@ -145,8 +161,14 @@ export function VrmAvatar({
         resuming ? [] : (entry.intro ?? []),
         entry.sequence ?? [],
         createVrmaResolver(animationCatalog),
+        (clipId) => {
+          sequenceStep.current = { clipId, key: (sequenceStep.current?.key ?? 0) + 1 };
+        },
       );
-      return () => stopSequence?.();
+      return () => {
+        sequenceStep.current = null;
+        stopSequence?.();
+      };
     }
 
     if (entry.source === 'vrma' && entry.vrmaUrl) {
@@ -174,8 +196,13 @@ export function VrmAvatar({
   useFrame((_, delta) => {
     if (!vrm) return;
 
+    // Faces of its own only where it acts by itself: walking about, or in the
+    // Default sequence. A single clip somebody picked keeps a plain face.
+    const walkClip = walkRef?.current?.active ? { clipId: animationId } : null;
+    const ownClip = overlayId ? null : (sequenceStep.current ?? walkClip);
+
     updateMixer(delta);
-    updateBlink(delta);
+    updateBlink(delta, updateFace(delta, lipSyncEnabled && speaking, ownClip));
 
     if (lipSyncEnabled) {
       updateLipSync(delta, audioLevel, speaking);

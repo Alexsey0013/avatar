@@ -319,8 +319,9 @@
     0 1px 0 var(--chrome-line-inset) inset;
 }
 
-.avatar-glass-bar__end {
-  flex-shrink: 0;
+.avatar-glass-bar__half {
+  flex: 1 1 0;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -424,11 +425,12 @@
 
 .avatar-window-scale-menu {
   position: absolute;
-  right: 0;
+  left: 50%;
+  transform: translateX(-50%);
   bottom: calc(var(--stage-bar-height) + 6px);
   display: flex;
   flex-direction: column-reverse;
-  align-items: flex-end;
+  align-items: center;
   gap: 6px;
   pointer-events: auto;
   z-index: 7;
@@ -482,13 +484,15 @@
   background: var(--chrome-btn-open-bg);
 }
 
+/* Right above the gear, in the centre of the bar. */
 .avatar-command-menu {
   position: absolute;
-  right: 0;
+  left: 50%;
+  transform: translateX(-50%);
   bottom: calc(var(--stage-bar-height) + 6px);
   display: flex;
   flex-direction: column-reverse;
-  align-items: flex-end;
+  align-items: center;
   gap: 6px;
   pointer-events: auto;
 }
@@ -599,6 +603,12 @@
   transform: translateY(-50%) translateX(0);
 }
 
+/* On the side where the screen has room (lib/panelSide.js). */
+.avatar-command-menu--tips-right .avatar-command-menu__tooltip {
+  right: auto;
+  left: calc(100% + 10px);
+}
+
 @keyframes command-rise {
   from {
     opacity: 0;
@@ -628,6 +638,16 @@
   backdrop-filter: blur(22px) saturate(1.4);
   -webkit-backdrop-filter: blur(22px) saturate(1.4);
   color: #3f3458;
+}
+
+/* The avatar stands in the right half of the screen (lib/panelSide.js). */
+.glass-drawer--left {
+  right: auto;
+  left: 0;
+  transform: translateX(-104%);
+  border-left: 0;
+  border-right: 1px solid rgba(255, 255, 255, 0.82);
+  box-shadow: 8px 0 32px rgba(100, 80, 150, 0.14);
 }
 
 .glass-drawer--open {

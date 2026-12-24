@@ -17,7 +17,7 @@ This guide walks through every control in the **Electron desktop companion**. Pr
 5. Environment defaults to a soft **lavender color fade** (`#e9e1fa`).
 6. Preferences from a previous session load from **`config.yaml`** if present (see [User settings](user-settings.md)).
 
-Glass **bar** at the bottom: drag handle (line), **window scale**, optional green **live** dot, **gear** menu. On the desktop it is hidden until you need it: **click the avatar once** to show it, click again to hide it. It also hides itself after 10 seconds without mouse movement, but not while a menu or panel is open.
+Glass **bar** at the bottom: drag handle (line), **window scale**, optional green **live** dot, **gear** menu. On the desktop it is hidden until you need it: **click the avatar once** to show it, click again to hide it. It also hides itself after 10 seconds without mouse movement, but not while a menu or panel is open. The gear is in the middle of the bar; panels open on the side of the avatar that faces the middle of the screen.
 
 <p align="center">
   <img src="screenshots/AVATAR_M5_victory.gif" alt="Overlay companion on a dark IDE" height="420" />
@@ -43,7 +43,7 @@ Glass **bar** at the bottom: drag handle (line), **window scale**, optional gree
 
 ### Window scale (desktop)
 
-Tap the **Scaling** control (left of the live dot / gear). Choose:
+Tap the **Scaling** control (left of the gear). Choose:
 
 | Preset | Effect |
 | :--- | :--- |
@@ -73,7 +73,7 @@ Scale is remembered in `config.yaml`.
 
 ### Live lip-sync dot
 
-When an audio source is selected (not **Off**), an 8px dot sits left of the gear:
+When an audio source is selected (not **Off**), an 8px dot sits right of the gear:
 
 | Look | Meaning | Hover label |
 | :--- | :--- | :--- |

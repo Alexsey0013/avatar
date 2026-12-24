@@ -13,19 +13,28 @@ import {
   resolveAnimationId,
 } from '../config/animationLookup.js';
 import { normalizeEnvironmentSelection } from '../config/environmentSelection.js';
+import {
+  DEFAULT_EMOTION_SECONDS,
+  EMOTION_IDS,
+  MAX_EMOTION_SECONDS,
+  MIN_EMOTION_SECONDS,
+  NEUTRAL_EXPRESSION,
+} from '../config/expressions.js';
 
 /** @typedef {import('../config/animationLookup.js').AnimationEntry} AnimationEntry */
 /** @typedef {import('../config/environmentSelection.js').EnvironmentSelection} EnvironmentSelection */
 
 /**
- * What is currently valid. All four are runtime state: a custom folder replaces
- * the animation catalog wholesale, and desktop and browser expose different
- * capture sources.
+ * What is currently valid. All of it is runtime state: a custom folder replaces
+ * the animation catalog wholesale, desktop and browser expose different capture
+ * sources, and each model brings its own face.
  * @typedef {Object} StageCommandContext
  * @property {AnimationEntry[]} animationCatalog
  * @property {string[]} avatarIds
  * @property {string[]} environmentIds
  * @property {string[]} audioSourceIds
+ * @property {string[] | null} [emotionIds] Emotions the loaded model can show;
+ *   null until the first model has loaded.
  */
 
 /**
@@ -37,6 +46,7 @@ import { normalizeEnvironmentSelection } from '../config/environmentSelection.js
 /**
  * @typedef {{ kind: 'animation.play', animationId: string, mode: AnimationMode }
  *   | { kind: 'animation.stop' }
+ *   | { kind: 'expression.set', expression: string, seconds: number, intensity: number }
  *   | { kind: 'avatar.set', avatarId: string }
  *   | { kind: 'environment.set', selection: EnvironmentSelection }
  *   | { kind: 'audio.source', audioSourceId: string }} StageAction
@@ -50,6 +60,7 @@ import { normalizeEnvironmentSelection } from '../config/environmentSelection.js
 /**
  * @typedef {'unknown-command' | 'bad-payload' | 'unknown-animation'
  *   | 'unknown-avatar' | 'unknown-environment' | 'unknown-audio-source'
+ *   | 'unknown-expression' | 'unsupported-expression'
  *   | 'not-playable-once'} StageErrorCode
  */
 
@@ -57,6 +68,7 @@ export const STAGE_COMMANDS = Object.freeze([
   'animation.play',
   'animation.default',
   'animation.stop',
+  'expression.set',
   'avatar.set',
   'environment.set',
   'audio.source',
@@ -108,6 +120,21 @@ function readMode(payload) {
 }
 
 /**
+ * An optional number of the payload.
+ * @param {unknown} payload
+ * @param {string} key
+ * @param {number} fallback When absent.
+ * @param {number} min
+ * @param {number} max
+ * @returns {number | null} null when present but not a number in range
+ */
+function readNumber(payload, key, fallback, min, max) {
+  const raw = /** @type {Record<string, unknown>} */ (payload)[key];
+  if (raw === undefined || raw === null) return fallback;
+  return typeof raw === 'number' && raw >= min && raw <= max ? raw : null;
+}
+
+/**
  * Reports acceptance only: a VRM or an environment image may still be loading
  * when this returns.
  *
@@ -124,6 +151,7 @@ export function resolveStageCommand(command, payload, context) {
   const avatarIds = Array.isArray(source.avatarIds) ? source.avatarIds : [];
   const environmentIds = Array.isArray(source.environmentIds) ? source.environmentIds : [];
   const audioSourceIds = Array.isArray(source.audioSourceIds) ? source.audioSourceIds : [];
+  const emotionIds = Array.isArray(source.emotionIds) ? source.emotionIds : null;
 
   switch (command) {
     case 'animation.play': {
@@ -155,6 +183,44 @@ export function resolveStageCommand(command, payload, context) {
       // Ends a one-shot early. Cancelling something already finished is not an
       // error, so this takes no payload and cannot fail.
       return { ok: true, action: { kind: 'animation.stop' } };
+
+    case 'expression.set': {
+      const expression = readId(payload)?.toLowerCase();
+      if (!expression) {
+        return fail('bad-payload', 'expression.set needs an id: { "id": "happy" }.');
+      }
+      const seconds = readNumber(
+        payload,
+        'seconds',
+        DEFAULT_EMOTION_SECONDS,
+        MIN_EMOTION_SECONDS,
+        MAX_EMOTION_SECONDS,
+      );
+      if (seconds === null) {
+        return fail(
+          'bad-payload',
+          `expression.set seconds must be a number from ${MIN_EMOTION_SECONDS} to ${MAX_EMOTION_SECONDS}.`,
+        );
+      }
+      const intensity = readNumber(payload, 'intensity', 1, 0, 1);
+      if (intensity === null) {
+        return fail('bad-payload', 'expression.set intensity must be a number from 0 to 1.');
+      }
+
+      if (expression !== NEUTRAL_EXPRESSION) {
+        if (!EMOTION_IDS.includes(expression)) {
+          return fail(
+            'unknown-expression',
+            `No expression "${expression}". Known: ${[...EMOTION_IDS, NEUTRAL_EXPRESSION].join(', ')}.`,
+          );
+        }
+        if (emotionIds && !emotionIds.includes(expression)) {
+          return fail('unsupported-expression', `This avatar has no "${expression}" face.`);
+        }
+      }
+
+      return { ok: true, action: { kind: 'expression.set', expression, seconds, intensity } };
+    }
 
     case 'avatar.set': {
       // Ids only: bundled labels are "Avatar 1"…"Avatar 3" and a folder's are

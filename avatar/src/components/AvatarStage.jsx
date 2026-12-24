@@ -23,6 +23,7 @@ import {
   resolveAvatarPath,
 } from '../config/avatars';
 import { createDefaultAgentBus } from '../config/agentBus';
+import { NEUTRAL_EXPRESSION } from '../config/expressions';
 import { defaultAvatar, defaultCamera, defaultLight, STAGE } from '../config/defaults';
 import { defaultWindowScale, normalizeWindowScale, splitWindowScale } from '../config/windowScale';
 import {
@@ -35,6 +36,7 @@ import { useAudioSource } from '../hooks/useAudioSource';
 import { useAgentBus } from '../hooks/useAgentBus';
 import { useStageCommands } from '../hooks/useStageCommands';
 import { getDesktopApi, getLibraryApi, isDesktopMode } from '../lib/desktopMode';
+import { panelSideOf } from '../lib/panelSide';
 import { isPlayableOnce } from '../lib/stageCommands';
 import {
   loadEnvironmentSource,
@@ -82,6 +84,12 @@ export function AvatarStage() {
   // A one-shot on top of the selection above. Never persisted: `animationId` is
   // what config.yaml stores, and a gesture must not overwrite it.
   const [motionOverlay, setMotionOverlay] = useState(null);
+  // The last requested emotion, and whether it is still on the face. The request
+  // is kept after it ends: its token is what tells the next one apart.
+  const [faceEmotion, setFaceEmotion] = useState(null);
+  const [endedEmotion, setEndedEmotion] = useState(0);
+  // What the loaded model can show; null until the first one has loaded.
+  const [avatarEmotions, setAvatarEmotions] = useState(null);
   const [camera, setCamera] = useState({ ...defaultCamera });
   const [light, setLight] = useState({ ...defaultLight });
   const [avatar, setAvatar] = useState({ ...defaultAvatar });
@@ -112,6 +120,7 @@ export function AvatarStage() {
   const [openAccordion, setOpenAccordion] = useState('avatars');
   const [openPanel, setOpenPanel] = useState(null);
   const [commandMenuOpen, setCommandMenuOpen] = useState(false);
+  const [panelSide, setPanelSide] = useState('right');
   const [scaleMenuOpen, setScaleMenuOpen] = useState(false);
   const menusOpen = commandMenuOpen || scaleMenuOpen || Boolean(openPanel);
   menusOpenRef.current = menusOpen;
@@ -391,7 +400,8 @@ export function AvatarStage() {
     return () => window.removeEventListener('blur', handleBlur);
   }, []);
 
-  const handleAvatarLoaded = useCallback(() => {
+  const handleAvatarLoaded = useCallback((model) => {
+    setAvatarEmotions(model?.emotions ?? []);
     setAvatarReady(true);
     void getDesktopApi()?.notifyReady?.();
   }, []);
@@ -422,8 +432,8 @@ export function AvatarStage() {
   const audioSourceIds = useMemo(() => getAudioSourceOptions().map((option) => option.id), []);
 
   const commandContext = useMemo(
-    () => ({ animationCatalog, avatarIds, environmentIds, audioSourceIds }),
-    [animationCatalog, avatarIds, environmentIds, audioSourceIds],
+    () => ({ animationCatalog, avatarIds, environmentIds, audioSourceIds, emotionIds: avatarEmotions }),
+    [animationCatalog, avatarIds, environmentIds, audioSourceIds, avatarEmotions],
   );
 
   // Single trigger surface: the panels below and, later, hotkeys and the local
@@ -435,6 +445,7 @@ export function AvatarStage() {
       setAnimationId,
       setAnimationRequest,
       setMotionOverlay,
+      setFaceEmotion,
       setAvatarReady,
       setHubActive,
       setSelectedAvatarId,
@@ -443,6 +454,11 @@ export function AvatarStage() {
       setAudioSourceId,
     },
   });
+
+  const shownEmotion =
+    faceEmotion && faceEmotion.token !== endedEmotion && faceEmotion.expression !== NEUTRAL_EXPRESSION
+      ? faceEmotion.expression
+      : NEUTRAL_EXPRESSION;
 
   // What `GET /v1/state` answers with. Labels are the point: a custom folder
   // hashes its animation ids from file paths, so nothing here is guessable
@@ -461,6 +477,7 @@ export function AvatarStage() {
           ...environments.map((entry) => ({ id: entry.id, label: entry.label })),
           ...appearanceCustomEnvironments.map((entry) => ({ id: entry.id, label: entry.label })),
         ],
+        expressions: [NEUTRAL_EXPRESSION, ...(avatarEmotions ?? [])],
         audioSources: getAudioSourceOptions().map((option) => ({
           id: option.id,
           label: option.label,
@@ -469,6 +486,7 @@ export function AvatarStage() {
         current: {
           animationId,
           overlay: motionOverlay ? { animationId: motionOverlay.animationId } : null,
+          expression: shownEmotion,
           avatarId: selectedAvatarId,
           environment: selectedBg,
           audioSourceId,
@@ -482,6 +500,8 @@ export function AvatarStage() {
       appearanceCustomEnvironments,
       animationId,
       motionOverlay,
+      avatarEmotions,
+      shownEmotion,
       selectedAvatarId,
       selectedBg,
       audioSourceId,
@@ -501,6 +521,9 @@ export function AvatarStage() {
   );
 
   const handleMotionOverlayEnd = useCallback(() => setMotionOverlay(null), []);
+  const faceToken = faceEmotion?.token ?? 0;
+  const handleFaceEmotionEnd = useCallback(() => setEndedEmotion(faceToken), [faceToken]);
+  const handleEmotion = useCallback((id) => runCommand('expression.set', { id }), [runCommand]);
 
   const motionDeckState = useMotionDeck({
     deck: motionDeck,
@@ -1003,7 +1026,10 @@ export function AvatarStage() {
 
   function handleCommandMenuChange(open) {
     setCommandMenuOpen(open);
-    if (open) setScaleMenuOpen(false);
+    if (!open) return;
+    setScaleMenuOpen(false);
+    // Every panel is opened from this menu, so this is the moment to look where there is room.
+    setPanelSide(panelSideOf(hoverAreaRef.current));
   }
 
   function handleScaleMenuChange(open) {
@@ -1085,9 +1111,12 @@ export function AvatarStage() {
           onWindowScaleChange={handleWindowScaleChange}
           onOpenPanel={setOpenPanel}
           openPanel={openPanel}
+          panelSide={panelSide}
           animationId={animationId}
           animationCatalog={animationCatalog}
           onAnimationChange={handleAnimationChange}
+          emotionIds={avatarEmotions}
+          onEmotion={handleEmotion}
           overlayMode={overlayMode}
           onOverlayModeToggle={handleOverlayModeToggle}
           walkMode={walkMode}
@@ -1118,6 +1147,8 @@ export function AvatarStage() {
               animationRequest={animationRequest}
               motionOverlay={motionOverlay}
               onMotionOverlayEnd={handleMotionOverlayEnd}
+              faceEmotion={faceEmotion}
+              onFaceEmotionEnd={handleFaceEmotionEnd}
               avatarPosition={avatar.position}
               avatarRotation={avatar.rotation}
               audioLevel={level}
@@ -1133,6 +1164,7 @@ export function AvatarStage() {
         <GlassDrawer
           open={Boolean(openPanel)}
           panelId={openPanel}
+          side={panelSide}
           onClose={() => setOpenPanel(null)}
           drawerRef={drawerRef}
         >

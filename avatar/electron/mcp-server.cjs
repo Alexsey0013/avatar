@@ -34,6 +34,7 @@ const MAX_MCP_BODY_BYTES = 256 * 1024;
 const SERVER_INSTRUCTIONS = [
   "AVATAR shows a VRM character on the user's desktop.",
   "Use play_animation when the user asks for a visible reaction, or when a gesture clearly fits what they asked for.",
+  "Use set_expression for the face: a short emotion that fits what you say, alone or together with a gesture.",
   "Call list_stage before naming an animation, avatar, or environment you have not seen in this session: a custom library derives its ids from file paths and cannot be guessed.",
   "list_stage and get_status are read-only. Everything else changes what is on the user's screen, so do not call them speculatively.",
   "A successful call means the request was accepted, not that the model has finished loading.",
@@ -45,6 +46,7 @@ const RECOVERY_HINT = Object.freeze({
   "unknown-avatar": "Call list_stage for the avatar ids this library actually has.",
   "unknown-environment": "Call list_stage for the environment ids this library actually has.",
   "not-playable-once": "Play it with persist: true, or pick a single clip instead.",
+  "unsupported-expression": "Call list_stage for the expressions the current avatar has.",
   "not-ready": "AVATAR is still starting up. Try again shortly.",
 });
 
@@ -111,7 +113,7 @@ function createMcpServer({ dispatch, getState, version }) {
     {
       title: "List what is on stage",
       description:
-        "The animations, avatars, environments and audio sources this AVATAR install actually has, plus what is currently selected. Read-only. Ask for this before naming anything you have not seen: a custom library derives its ids from file paths, and `playableOnce` says which clips can be played without changing the selection.",
+        "The animations, face expressions, avatars, environments and audio sources this AVATAR install actually has, plus what is currently selected. Read-only. Ask for this before naming anything you have not seen: a custom library derives its ids from file paths, and `playableOnce` says which clips can be played without changing the selection.",
       inputSchema: {},
       annotations: { readOnlyHint: true },
     },
@@ -179,6 +181,32 @@ function createMcpServer({ dispatch, getState, version }) {
       inputSchema: {},
     },
     async () => run(dispatch, "animation.stop", null),
+  );
+
+  server.registerTool(
+    "set_expression",
+    {
+      title: "Show an emotion on the face",
+      description:
+        "Show an emotion on the avatar's face. It fades in, holds for a few seconds and fades back to a plain face by itself, so there is nothing to undo. It plays over any animation and gets softer while the avatar talks. `neutral` clears the current one early. Which emotions exist depends on the avatar: see `expressions` in list_stage.",
+      inputSchema: {
+        expression: z.enum(["happy", "relaxed", "surprised", "sad", "angry", "neutral"]),
+        seconds: z
+          .number()
+          .min(0.5)
+          .max(600)
+          .optional()
+          .describe("How long to hold it. Leave unset for 4 seconds."),
+        intensity: z
+          .number()
+          .min(0)
+          .max(1)
+          .optional()
+          .describe("How strong, 0 to 1. Leave unset for the full expression."),
+      },
+    },
+    async ({ expression, seconds, intensity }) =>
+      run(dispatch, "expression.set", { id: expression, seconds, intensity }),
   );
 
   server.registerTool(

@@ -27,9 +27,12 @@ export function AvatarStageShell({
   onWindowScaleChange,
   onOpenPanel,
   openPanel,
+  panelSide = 'right',
   animationId,
   animationCatalog,
   onAnimationChange,
+  emotionIds,
+  onEmotion,
   overlayMode,
   onOverlayModeToggle,
   walkMode,
@@ -174,9 +177,9 @@ export function AvatarStageShell({
         aria-hidden={barShown ? undefined : true}
       >
         <div className={`avatar-glass-bar ${desktopMode ? 'avatar-glass-bar--desktop' : ''}`}>
-          <div className="avatar-glass-bar__line" aria-hidden="true" />
-
-          <div className="avatar-glass-bar__end">
+          {/* Two equal halves around the gear keep it in the exact centre. */}
+          <div className="avatar-glass-bar__half">
+            <div className="avatar-glass-bar__line" aria-hidden="true" />
             <WindowScaleMenu
               open={scaleMenuOpen}
               scale={windowScale}
@@ -184,24 +187,30 @@ export function AvatarStageShell({
               onSelectScale={onWindowScaleChange}
               menuRef={scaleMenuRef}
             />
+          </div>
+          <button
+            type="button"
+            className={`avatar-glass-bar__gear ${commandMenuOpen ? 'avatar-glass-bar__gear--open' : ''}`}
+            aria-label="Menu"
+            aria-expanded={commandMenuOpen}
+            onClick={toggleMenu}
+          >
+            <Cog size={14} strokeWidth={2.25} />
+          </button>
+          <div className="avatar-glass-bar__half">
             <LiveDot mode={liveDotMode} levelRef={liveDotLevelRef} />
-            <button
-              type="button"
-              className={`avatar-glass-bar__gear ${commandMenuOpen ? 'avatar-glass-bar__gear--open' : ''}`}
-              aria-label="Menu"
-              aria-expanded={commandMenuOpen}
-              onClick={toggleMenu}
-            >
-              <Cog size={14} strokeWidth={2.25} />
-            </button>
+            <div className="avatar-glass-bar__line" aria-hidden="true" />
           </div>
         </div>
 
         <BarCommandMenu
           open={commandMenuOpen}
           openPanel={openPanel}
+          side={panelSide}
           animationId={animationId}
           animations={animationCatalog}
+          emotionIds={emotionIds}
+          onEmotion={onEmotion}
           overlayMode={overlayMode}
           walkMode={walkMode}
           onWalkModeToggle={onWalkModeToggle}

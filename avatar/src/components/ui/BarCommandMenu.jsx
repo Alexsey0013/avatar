@@ -9,9 +9,11 @@ import {
   Palette,
   Pin,
   Settings,
+  Smile,
   X,
 } from 'lucide-react';
 import { animationCatalog, getSelectableAnimations } from '../../config/animations';
+import { EMOTIONS } from '../../config/expressions';
 import { isDesktopMode } from '../../lib/desktopMode';
 
 const ICON = 15;
@@ -36,8 +38,11 @@ function CommandButton({ label, pressed, onClick, children, variant = 'default',
 export function BarCommandMenu({
   open,
   openPanel,
+  side = 'right',
   animationId,
   animations: catalog = animationCatalog,
+  emotionIds = null,
+  onEmotion,
   overlayMode,
   walkMode = false,
   onWalkModeToggle,
@@ -57,6 +62,8 @@ export function BarCommandMenu({
 
   if (!open) return null;
 
+  const menuClass = `avatar-command-menu ${side === 'left' ? '' : 'avatar-command-menu--tips-right'}`;
+
   function openDrawer(panelId) {
     onOpenPanel(panelId);
     onCloseMenu();
@@ -69,7 +76,7 @@ export function BarCommandMenu({
 
   if (view === 'animations') {
     return (
-      <div className="avatar-command-menu avatar-command-menu--animations" role="menu">
+      <div className={`${menuClass} avatar-command-menu--animations`} role="menu">
         <CommandButton
           label="Back"
           onClick={() => setView('main')}
@@ -86,6 +93,35 @@ export function BarCommandMenu({
             className={`avatar-command-menu__anim ${animationId === entry.id ? 'avatar-command-menu__anim--active' : ''}`}
             style={{ animationDelay: `${(index + 1) * 35}ms` }}
             onClick={() => runAndClose(() => onAnimationChange(entry.id))}
+          >
+            {entry.label}
+          </button>
+        ))}
+      </div>
+    );
+  }
+
+  const emotions = EMOTIONS.filter((entry) => emotionIds?.includes(entry.id));
+
+  if (view === 'emotions') {
+    return (
+      <div className={`${menuClass} avatar-command-menu--animations`} role="menu">
+        <CommandButton
+          label="Back"
+          onClick={() => setView('main')}
+          style={{ animationDelay: '0ms' }}
+        >
+          <ChevronLeft size={ICON} strokeWidth={STROKE} />
+        </CommandButton>
+        {emotions.map((entry, index) => (
+          <button
+            key={entry.id}
+            type="button"
+            role="menuitem"
+            className="avatar-command-menu__anim"
+            style={{ animationDelay: `${(index + 1) * 35}ms` }}
+            // The menu stays: trying one face after another is the point.
+            onClick={() => onEmotion(entry.id)}
           >
             {entry.label}
           </button>
@@ -122,6 +158,16 @@ export function BarCommandMenu({
       onClick: () => setView('animations'),
     },
   ];
+
+  // A model without emotions (a rigged statue, say) has nothing to offer here.
+  if (emotions.length > 0) {
+    items.push({
+      label: 'Emotions',
+      icon: <Smile size={ICON} strokeWidth={STROKE} />,
+      pressed: false,
+      onClick: () => setView('emotions'),
+    });
+  }
 
   if (desktopMode) {
     items.push({
@@ -162,7 +208,7 @@ export function BarCommandMenu({
   }
 
   return (
-    <div className="avatar-command-menu" role="menu">
+    <div className={menuClass} role="menu">
       {items.map((item, index) => (
         <CommandButton
           key={item.label}

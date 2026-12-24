@@ -28,6 +28,7 @@ export function useStageCommands({ context, current, setters }) {
     setAnimationId,
     setAnimationRequest,
     setMotionOverlay,
+    setFaceEmotion,
     setAvatarReady,
     setHubActive,
     setSelectedAvatarId,
@@ -63,6 +64,16 @@ export function useStageCommands({ context, current, setters }) {
           setMotionOverlay(null);
           break;
 
+        case 'expression.set':
+          // Same reason for the token as a one-shot clip above.
+          setFaceEmotion((previous) => ({
+            expression: action.expression,
+            seconds: action.seconds,
+            intensity: action.intensity,
+            token: (previous?.token ?? 0) + 1,
+          }));
+          break;
+
         case 'avatar.set': {
           // Only hide the stage when the model actually reloads. Re-selecting
           // the avatar already on it leaves modelPath alone, so VrmAvatar's
@@ -96,6 +107,7 @@ export function useStageCommands({ context, current, setters }) {
       setAnimationId,
       setAnimationRequest,
       setMotionOverlay,
+      setFaceEmotion,
       setAvatarReady,
       setHubActive,
       setSelectedAvatarId,

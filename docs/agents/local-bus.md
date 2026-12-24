@@ -48,6 +48,7 @@ curl -X POST http://127.0.0.1:47903/v1/command \
 | `animation.play` | `{ "id": …, "mode": "once" \| "select" }` | `id` matches an id **or a label** |
 | `animation.default` | — | Back to the Default sequence |
 | `animation.stop` | — | Ends a one-shot early; stopping nothing is not an error |
+| `expression.set` | `{ "id": "happy", "seconds"?: 4, "intensity"?: 1 }` | `happy`, `relaxed`, `surprised`, `sad`, `angry`, or `neutral` to clear. Fades in, holds for `seconds` (0.5–600), fades out by itself; `intensity` is 0–1 |
 | `avatar.set` | `{ "id": "avatar2" }` | Ids only |
 | `environment.set` | `{ "type": "env", "id": … }`, `{ "type": "color", "value": "#rrggbb" }` or `{ "type": "none" }` | |
 | `audio.source` | `{ "id": "system" }` | Only sources this runtime has — see `/v1/state` |
@@ -71,10 +72,12 @@ when the response arrives. The last command wins, exactly as a hotkey does.
   "animations": [{ "id": "vrma-03", "label": "Peace Sign", "playableOnce": true }],
   "avatars": [{ "id": "avatar1" }, { "id": "avatar2" }],
   "environments": [{ "id": "stars", "label": "Stars" }],
+  "expressions": ["neutral", "happy", "angry", "sad", "relaxed", "surprised"],
   "audioSources": [{ "id": "system", "label": "Device output (auto)" }],
   "current": {
     "animationId": "default",
     "overlay": null,
+    "expression": "neutral",
     "avatarId": "avatar1",
     "environment": { "type": "env", "id": "stars" },
     "audioSourceId": "system"
@@ -85,7 +88,8 @@ when the response arrives. The last command wins, exactly as a hotkey does.
 Ask for this before guessing ids. A custom animations folder derives its ids from file paths, so
 `lib-anim-wave-4f2a9c1b7e03` is not something a caller can invent — but the label beside it,
 `wave`, is a valid `animation.play` id. `playableOnce` tells you which clips accept
-`"mode": "once"`. Avatars are ids only, deliberately.
+`"mode": "once"`. Avatars are ids only, deliberately. `expressions` lists the faces the avatar on
+stage really has: a model without emotions reports only `neutral`.
 
 `current` is there so an agent can toggle rather than only set.
 
@@ -118,9 +122,9 @@ The body is the same shape the app uses internally:
 | `400` | `bad-payload`, `unknown-command` | Malformed request or a command that does not exist |
 | `401` | `unauthorized` | Missing or wrong token |
 | `403` | `forbidden-host`, `forbidden-origin` | Not loopback, or sent by a web page |
-| `404` | `unknown-animation`, `unknown-avatar`, `unknown-environment`, `unknown-audio-source`, `not-found` | The id — or the route — does not exist |
+| `404` | `unknown-animation`, `unknown-avatar`, `unknown-environment`, `unknown-audio-source`, `unknown-expression`, `not-found` | The id — or the route — does not exist |
 | `405` / `413` / `415` | | Wrong method, body over 16 KB (256 KB on `/mcp`, whose frames carry client metadata), or not `application/json` |
-| `409` | `not-playable-once` | That clip cannot be a one-shot; play it with `"select"` |
+| `409` | `not-playable-once`, `unsupported-expression` | That clip cannot be a one-shot, play it with `"select"`; or the avatar on stage has no such face |
 | `500` | `internal-error` | The window could not be reached — it was closing as the request arrived |
 | `503` | `not-ready` | The window is still starting up, or reloading |
 
@@ -150,6 +154,7 @@ local bus** and **Require token** govern this route and the ones above together.
 | `get_status` | — | Ready or not, and what is on stage. Answers while the window is still starting |
 | `play_animation` | `animation`, `persist?` | `animation` takes an id **or a label** |
 | `stop_animation` | — | Ends a one-shot early |
+| `set_expression` | `expression`, `seconds?`, `intensity?` | What `expression.set` takes |
 | `set_avatar` | `avatar` | Ids only |
 | `set_environment` | `type`, `id?`, `color?` | The three shapes `environment.set` takes |
 

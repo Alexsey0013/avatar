@@ -132,38 +132,41 @@ export function useVrmAnimation(vrm) {
   }, []);
 
   const playSequence = useCallback(
-    (introIds, loopIds, resolveUrl) => {
+    /** @param {(id: string) => void} [onStep] A clip of the sequence is starting. */
+    (introIds, loopIds, resolveUrl, onStep) => {
       if (!vrm || !mixer.current) return cancel;
 
       const generation = ++requestGeneration.current;
-      const introUrls = introIds.map(resolveUrl).filter(Boolean);
-      const loopUrls = loopIds.map(resolveUrl).filter(Boolean);
-      if (introUrls.length === 0 && loopUrls.length === 0) return cancel;
+      const toSteps = (ids) => ids.map((id) => ({ id, url: resolveUrl(id) })).filter((step) => step.url);
+      const introSteps = toSteps(introIds);
+      const loopSteps = toSteps(loopIds);
+      if (introSteps.length === 0 && loopSteps.length === 0) return cancel;
 
-      const playStep = (urls, index, onFinished) => {
+      const playStep = (steps, index, onFinished) => {
         if (generation !== requestGeneration.current) return;
-        if (index >= urls.length) {
+        if (index >= steps.length) {
           onFinished?.();
           return;
         }
 
+        onStep?.(steps[index].id);
         void play(
-          urls[index],
+          steps[index].url,
           'once',
           () => {
             if (generation !== requestGeneration.current) return;
-            playStep(urls, index + 1, onFinished);
+            playStep(steps, index + 1, onFinished);
           },
           generation,
         );
       };
 
       const runLoop = () => {
-        if (generation !== requestGeneration.current || loopUrls.length === 0) return;
-        playStep(loopUrls, 0, runLoop);
+        if (generation !== requestGeneration.current || loopSteps.length === 0) return;
+        playStep(loopSteps, 0, runLoop);
       };
 
-      playStep(introUrls, 0, runLoop);
+      playStep(introSteps, 0, runLoop);
       return cancel;
     },
     [cancel, play, vrm],

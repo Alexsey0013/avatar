@@ -8,7 +8,7 @@ const TITLES = {
   settings: 'Settings',
 };
 
-export function GlassDrawer({ open, panelId, onClose, drawerRef, children }) {
+export function GlassDrawer({ open, panelId, side = 'right', onClose, drawerRef, children }) {
   const bodyRef = useRef(null);
 
   // Electron drag-region parents often drop wheel events (same reason
@@ -35,7 +35,7 @@ export function GlassDrawer({ open, panelId, onClose, drawerRef, children }) {
   return (
     <aside
       ref={drawerRef}
-      className={`glass-drawer ${open ? 'glass-drawer--open' : ''}`}
+      className={`glass-drawer ${side === 'left' ? 'glass-drawer--left' : ''} ${open ? 'glass-drawer--open' : ''}`}
       aria-hidden={!open}
     >
       <div className="glass-drawer__header">

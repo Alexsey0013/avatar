@@ -68,6 +68,7 @@
       "src/lib/stageCommands.js",
       "src/config/animationLookup.js",
       "src/config/environmentSelection.js",
+      "src/config/expressions.js",
       "public/AVATAR_LOGO_150.png",
       "package.json"
     ],

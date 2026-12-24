@@ -109,6 +109,7 @@ test("advertises the agent-facing tool surface", async (t) => {
     "play_animation",
     "set_avatar",
     "set_environment",
+    "set_expression",
     "stop_animation",
   ]);
 });
@@ -135,6 +136,18 @@ test("play_animation plays once by default rather than changing the selection", 
 
   assert.equal(result.isError ?? false, false);
   assert.deepEqual(applied, [{ kind: "animation.play", animationId: "vrma-03", mode: "once" }]);
+});
+
+test("set_expression reaches the stage with its defaults filled in", async (t) => {
+  const { port, applied } = await startServer(t);
+  const client = await connect(t, port);
+
+  const result = await client.callTool({ name: "set_expression", arguments: { expression: "happy" } });
+
+  assert.notEqual(result.isError, true);
+  assert.deepEqual(applied, [
+    { kind: "expression.set", expression: "happy", seconds: 4, intensity: 1 },
+  ]);
 });
 
 test("play_animation persists the selection only when asked", async (t) => {
@@ -242,7 +255,7 @@ test("the token gate is the bus's, not a second one", async (t) => {
   await assert.rejects(() => connect(t, port));
 
   const client = await connect(t, port, "secret-token");
-  assert.equal((await client.listTools()).tools.length, 6);
+  assert.equal((await client.listTools()).tools.length, 7);
 });
 
 test("a stateless endpoint turns away the GET and DELETE of older revisions", async (t) => {

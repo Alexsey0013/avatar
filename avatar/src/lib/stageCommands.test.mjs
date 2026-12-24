@@ -203,3 +203,38 @@ test('resolveStageCommand mutates nothing', () => {
   assert.deepEqual(payload, { type: 'env', id: 'code' });
   assert.deepEqual(catalog, bundled);
 });
+
+test('expression.set fills in the hold and strength', () => {
+  assert.deepEqual(action(resolveStageCommand('expression.set', { id: ' Happy ' }, context)), {
+    kind: 'expression.set',
+    expression: 'happy',
+    seconds: 4,
+    intensity: 1,
+  });
+  assert.deepEqual(
+    action(resolveStageCommand('expression.set', { id: 'sad', seconds: 10, intensity: 0 }, context)),
+    { kind: 'expression.set', expression: 'sad', seconds: 10, intensity: 0 },
+  );
+});
+
+test('expression.set refuses bad numbers and unknown names', () => {
+  const code = (payload, extra) =>
+    resolveStageCommand('expression.set', payload, { ...context, ...extra }).code;
+  assert.equal(code(null), 'bad-payload');
+  assert.equal(code({ id: 'happy', seconds: 0 }), 'bad-payload');
+  assert.equal(code({ id: 'happy', seconds: '5' }), 'bad-payload');
+  assert.equal(code({ id: 'happy', seconds: NaN }), 'bad-payload');
+  assert.equal(code({ id: 'happy', intensity: 1.2 }), 'bad-payload');
+  assert.equal(code({ id: 'bored' }), 'unknown-expression');
+});
+
+test('expression.set only offers what the loaded model can show', () => {
+  const only = { ...context, emotionIds: ['happy'] };
+  assert.equal(resolveStageCommand('expression.set', { id: 'happy' }, only).ok, true);
+  assert.equal(resolveStageCommand('expression.set', { id: 'angry' }, only).code, 'unsupported-expression');
+  // Clearing the face works on any model.
+  assert.equal(
+    resolveStageCommand('expression.set', { id: 'neutral' }, { ...context, emotionIds: [] }).ok,
+    true,
+  );
+});
