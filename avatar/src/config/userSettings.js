@@ -43,6 +43,7 @@ export function createDefaultUserSettings() {
   return {
     version: SETTINGS_VERSION,
     avatarId: defaultAvatarId,
+    avatarRotation: false,
     skinId: defaultSkinId,
     animationId: defaultAnimationId,
     environment: { type: 'color', value: defaultColor },
@@ -187,6 +188,7 @@ export function normalizeUserSettings(raw) {
   return {
     version: SETTINGS_VERSION,
     avatarId: asString(data.avatarId, defaults.avatarId),
+    avatarRotation: data.avatarRotation === true,
     // Skins UI removed; always the default skin for path resolution.
     skinId: defaultSkinId,
     animationId: asString(data.animationId, defaults.animationId),
@@ -239,6 +241,7 @@ export function snapshotUserSettings(state) {
     // the value again on every write.
     version: SETTINGS_VERSION,
     avatarId: state.avatarId,
+    avatarRotation: state.avatarRotation === true,
     skinId: state.skinId,
     animationId: state.animationId,
     environment: state.environment,

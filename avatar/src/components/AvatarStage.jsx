@@ -36,6 +36,7 @@ import {
 import { useAudioSource } from '../hooks/useAudioSource';
 import { useVoicePhrases } from '../hooks/useVoicePhrases';
 import { useAgentBus } from '../hooks/useAgentBus';
+import { useAvatarRotation } from '../hooks/useAvatarRotation';
 import { useStageCommands } from '../hooks/useStageCommands';
 import { getDesktopApi, getLibraryApi, isDesktopMode } from '../lib/desktopMode';
 import { panelSideOf } from '../lib/panelSide';
@@ -133,6 +134,7 @@ export function AvatarStage() {
   const stageScale = splitWindowScale(windowScale).stage;
   const canvasExtraBottom = desktopMode ? STAGE.barHeight + STAGE.canvasOverflowBottom * stageScale : 0;
   const [selectedAvatarId, setSelectedAvatarId] = useState(defaultAvatarId);
+  const [avatarRotation, setAvatarRotation] = useState(false);
   const [selectedSkinId, setSelectedSkinId] = useState(defaultSkinId);
   const [selectedBg, setSelectedBg] = useState({ type: 'color', value: defaultColor });
   // Empty, transparent parts of the overlay let the mouse through.
@@ -241,6 +243,7 @@ export function AvatarStage() {
 
   const applySettings = useCallback((settings) => {
     setSelectedAvatarId(settings.avatarId);
+    setAvatarRotation(settings.avatarRotation === true);
     setSelectedSkinId(settings.skinId);
     setAnimationId(settings.animationId);
     setSelectedBg(settings.environment);
@@ -342,6 +345,7 @@ export function AvatarStage() {
     const timer = window.setTimeout(() => {
       const snapshot = snapshotUserSettings({
         avatarId: selectedAvatarId,
+        avatarRotation,
         skinId: selectedSkinId,
         animationId,
         environment: selectedBg,
@@ -368,6 +372,7 @@ export function AvatarStage() {
   }, [
     settingsReady,
     selectedAvatarId,
+    avatarRotation,
     selectedSkinId,
     animationId,
     selectedBg,
@@ -595,6 +600,13 @@ export function AvatarStage() {
     (avatarId) => runCommand('avatar.set', { id: avatarId }),
     [runCommand],
   );
+
+  useAvatarRotation({
+    enabled: settingsReady && avatarRotation,
+    avatarIds,
+    currentId: hubActive ? null : selectedAvatarId,
+    onChange: handleAvatarChange,
+  });
 
   const handleEnvironmentChange = useCallback(
     (selection) => runCommand('environment.set', selection),
@@ -1268,6 +1280,8 @@ export function AvatarStage() {
               customAvatarMode={customAvatarMode}
               selectedAvatarId={selectedAvatarId}
               onAvatarChange={handleAvatarChange}
+              avatarRotation={avatarRotation}
+              onAvatarRotationChange={setAvatarRotation}
               selectedBg={selectedBg}
               onEnvironmentChange={handleEnvironmentChange}
               customEnvironmentList={appearanceCustomEnvironments}

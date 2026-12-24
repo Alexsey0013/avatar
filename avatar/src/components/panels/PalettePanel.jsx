@@ -13,6 +13,8 @@ export function PalettePanel({
   customAvatarMode = false,
   selectedAvatarId,
   onAvatarChange,
+  avatarRotation = false,
+  onAvatarRotationChange,
   selectedBg,
   onEnvironmentChange,
   customEnvironmentList = [],
@@ -72,6 +74,18 @@ export function PalettePanel({
             ? 'Characters from your custom avatar folder (.vrm).'
             : 'Choose a character model.'}
         </p>
+        {/* Nothing to change to with a single avatar; stays reachable while on. */}
+        {(avatarCatalog.length > 1 || avatarRotation) && (
+          <label className="desktop-toggle-row">
+            <span className="settings-section-title">Change every 30 min</span>
+            <input
+              type="checkbox"
+              className="panel-checkbox"
+              checked={avatarRotation}
+              onChange={(event) => onAvatarRotationChange(event.target.checked)}
+            />
+          </label>
+        )}
         {avatarCatalog.length === 0 ? (
           <p className="panel-note panel-note--compact">
             No avatars found. Add `.vrm` files to your folder, or reset Directories in Settings.

@@ -17,7 +17,7 @@ Autosave runs shortly after you change something (~400 ms debounce).
 
 | Area | Fields |
 | :--- | :--- |
-| Character | `avatarId` (and reserved `skinId: default`) |
+| Character | `avatarId` (and reserved `skinId: default`), `avatarRotation` (another random avatar every 30 min) |
 | Motion | `animationId`, `motionDeck` (see below) |
 | Backdrop | `environment` (`env` + id, `color` + hex, or `none`) |
 | Camera | `position`, `lookAt`, `fov` |

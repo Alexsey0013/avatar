@@ -10,7 +10,7 @@ This fork ships only Avatar 1; add your own characters through Settings → **Di
 
 Path: `avatar/src/assets/avatars/`.
 
-Gear → **Appearance** → **Avatars**. Selection persists as `avatarId` in [config.yaml](user-settings.md).
+Gear → **Appearance** → **Avatars**. Selection persists as `avatarId` in [config.yaml](user-settings.md). **Change every 30 min** puts a random other avatar from the list on stage every half an hour (off by default; shown when there is more than one avatar).
 
 Picker cards use **static thumbnails** (not live 3D previews), so Appearance opens quickly. Bundled portraits live under `src/assets/avatars/thumbs/` (regenerate with `npm run thumbs` when a bundled `.vrm` or the catalog changes — see [Contributing](../CONTRIBUTING.md#bundled-picker-thumbnails)). Custom-folder portraits are rendered once and cached under Electron `userData/thumbnails/` (keyed by path, mtime, and size).
 
