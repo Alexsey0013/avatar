@@ -6,10 +6,16 @@
 
 ## Что нужно
 
-- Windows, [Node.js 20+](https://nodejs.org/), [Python 3.10+](https://www.python.org/) (команда `python` должна работать в терминале), [Claude Code](https://claude.com/claude-code).
+- Windows. Аватар и голос работают без дополнительных программ.
+- Для реакций на Claude Code: [Python 3.10+](https://www.python.org/) (команда `python` должна работать в терминале), [Claude Code](https://claude.com/claude-code).
 - **Аватар из этого форка.** В установщике автора программы фраз голосом нет.
+- Для запуска из исходников ещё [Node.js 20+](https://nodejs.org/).
 
 ## 1. Запустить аватара
+
+**Установщиком (проще).** Скачайте `AVATAR-Fork-Setup-….exe` со страницы [Releases](https://github.com/Alexsey0013/avatar/releases). Подписи у программы нет, поэтому Windows может предупредить о неизвестном издателе: «Подробнее» → «Выполнить в любом случае». Если стоял аватар автора программы, эта версия его заменит, настройки останутся. Эта инструкция, голос и скрипты будут в папке `extras` рядом с программой, обычно `%LOCALAPPDATA%\Programs\avatar\extras`.
+
+**Из исходников:**
 
 ```powershell
 git clone https://github.com/Alexsey0013/avatar.git
@@ -27,7 +33,7 @@ npm run desktop
 ## 3. Подключить Claude Code
 
 1. В аватаре: **Settings** → **Agents** → включить локальную шину (порт 47903) → **Copy token**.
-2. В папке, куда скачан форк:
+2. В папке, где лежит `extras` (папка программы или скачанный форк):
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File extras\claude-code\scripts\avatar-mcp-add.ps1
