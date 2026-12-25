@@ -45,6 +45,61 @@ test('peace sign: raised fingers open and folded ones close only while the sign 
   near(angle(tracks.rightMiddleDistal, 1, 2), 2);
 });
 
+/** Which way the face points: degrees up and to the left. */
+const mul = ([ax, ay, az, aw], [bx, by, bz, bw]) => [
+  aw * bx + ax * bw + ay * bz - az * by,
+  aw * by - ax * bz + ay * bw + az * bx,
+  aw * bz + ax * by - ay * bx + az * bw,
+  aw * bw - ax * bx - ay * by - az * bz,
+];
+const facing = (tracks, key) => {
+  const [x, y, z, w] = ['hips', 'chest', 'neck', 'head']
+    .map((bone) => Array.from(tracks[bone].values.subarray(key * 4, key * 4 + 4)))
+    .reduce(mul);
+  return {
+    up: Math.asin(2 * (y * z - w * x)) / RAD,
+    left: Math.atan2(2 * (x * z + w * y), 1 - 2 * (x * x + y * y)) / RAD,
+  };
+};
+const headAt = (down, left) => mul(about(1, left), about(0, down));
+
+test('sitting: the face points forward and its small movements stay', () => {
+  for (const id of ['ual-sitting-idle', 'ual-sitting-talking']) {
+    const tracks = {
+      hips: track(about(0, 0), about(0, 0), about(0, 0)),
+      chest: track(about(0, 22), about(0, 22), about(0, 22)),
+      neck: track(about(0, -11), about(0, -11), about(0, -11)),
+      head: track(headAt(-4, 11), headAt(0, 11), headAt(4, 11)),
+    };
+    const before = [0, 1, 2].map((key) => facing(tracks, key));
+    assert.ok(before[1].up < -9 && before[1].left > 9);
+    polishAnimation(id, animation(tracks));
+    const after = [0, 1, 2].map((key) => facing(tracks, key));
+    near(after[1].up, 8, 0.1);
+    near(after[1].left, 0, 0.1);
+    near(after[0].up - after[2].up, before[0].up - before[2].up, 0.3);
+    assert.ok(after[0].up - after[2].up > 7);
+    near(angle(tracks.chest, 1, 0), 22); // the back, and the arms on it, stay
+  }
+});
+
+test('sitting down and standing up: the head lifts gradually and the standing end is untouched', () => {
+  const tracks = () => {
+    const same = (q) => track(q, q, q, q, q);
+    return { hips: same(about(0, 0)), chest: same(about(0, 20)), neck: same(about(0, -8)), head: same(about(1, 11)) };
+  };
+  const [plain, enter, exit] = [tracks(), tracks(), tracks()];
+  polishAnimation('ual-sitting-enter', animation(enter));
+  polishAnimation('ual-sitting-exit', animation(exit));
+  const standing = facing(plain, 0).up;
+  const ups = [0, 1, 2, 3, 4].map((key) => facing(enter, key).up);
+  near(ups[0], standing);
+  near(ups[4], 8, 0.1);
+  near(facing(enter, 4).left, 0, 0.1);
+  for (let key = 1; key < 5; key += 1) assert.ok(ups[key] > ups[key - 1]);
+  for (let key = 0; key < 5; key += 1) near(facing(exit, key).up, ups[4 - key], 0.05);
+});
+
 test('other clips, user files and odd input stay as they are', () => {
   for (const id of ['vrma-01', undefined, 'constructor']) {
     const chest = track(about(0, 9));
@@ -53,4 +108,5 @@ test('other clips, user files and odd input stay as they are', () => {
   }
   assert.doesNotThrow(() => polishAnimation('vrma-03', animation({})));
   assert.doesNotThrow(() => polishAnimation('ual-walk', {}));
+  assert.doesNotThrow(() => polishAnimation('ual-sitting-idle', animation({ head: track(about(0, 9)) })));
 });

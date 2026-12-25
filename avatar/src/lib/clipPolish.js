@@ -99,6 +99,65 @@ const finishPeaceSign = (rotation) => {
   }
 };
 
+const NO_TURN = [0, 0, 0, 1];
+const inverse = ([x, y, z, w]) => [-x, -y, -z, w];
+const smooth = (t) => t * t * (3 - 2 * t);
+
+/** The track's rotation at a moment between its keys. */
+const sample = (track, time) => {
+  if (!track) return NO_TURN;
+  const { times, values } = track;
+  const key = (i) => Array.from(values.subarray(i * 4, i * 4 + 4));
+  let next = 0;
+  while (next < times.length && times[next] < time) next += 1;
+  if (next === 0) return key(0);
+  if (next === times.length) return key(next - 1);
+  return blend(key(next - 1), key(next), (time - times[next - 1]) / (times[next] - times[next - 1]));
+};
+
+/** Degrees above level: seated, the avatar is lower than the camera, and a level face seems to look down. */
+const SEATED_LIFT = 8;
+const BELOW_NECK = ['hips', 'spine', 'chest', 'upperChest'];
+
+/**
+ * The sitting clips look at the floor and aside: the head hangs 10-20° down and
+ * is turned 11° to the left. Take away that lasting turn, half in the neck and
+ * half in the head, so that the face points forward (a little up, to the
+ * camera) and its small movements stay. Sitting down and standing up get the
+ * correction as a growing or fading share: a body bending forward looks where
+ * it sits.
+ *
+ * @param {'enter' | 'seated' | 'exit'} part
+ */
+const faceForward = (part) => (rotation) => {
+  const neck = rotation.get('neck');
+  const head = rotation.get('head');
+  if (!neck?.times.length || !head?.times.length) return;
+  const end = head.times[head.times.length - 1];
+  const below = (time) => BELOW_NECK.reduce((q, bone) => multiply(q, sample(rotation.get(bone), time)), NO_TURN);
+  const facing = (time) => multiply(multiply(below(time), sample(neck, time)), sample(head, time));
+
+  let lasting;
+  if (part === 'enter') lasting = facing(end);
+  else if (part === 'exit') lasting = facing(0);
+  else lasting = Array.from(head.times, facing).reduce((mean, q, i) => blend(mean, q, 1 / (i + 1)));
+
+  const forward = multiply(turn(0, -SEATED_LIFT), inverse(lasting));
+  const share = (time) => {
+    if (part === 'seated' || end <= 0) return 1;
+    return smooth(Math.min(1, Math.max(0, part === 'enter' ? time / end : 1 - time / end)));
+  };
+  const correction = (time, amount) => blend(NO_TURN, forward, share(time) * amount);
+
+  // Where the head has to look, taken before the neck under it changes.
+  const wanted = new Map(Array.from(head.times, (time) => [time, multiply(correction(time, 1), facing(time))]));
+  mapTrack(neck, (q, time) => {
+    const base = below(time);
+    return multiply(inverse(base), multiply(correction(time, 0.5), multiply(base, q)));
+  });
+  mapTrack(head, (_, time) => multiply(inverse(multiply(below(time), sample(neck, time))), wanted.get(time)));
+};
+
 /** @type {Record<string, (rotation: Map<string, { times: Float32Array, values: Float32Array }>) => void>} */
 const POLISH = {
   'vrma-03': finishPeaceSign,
@@ -106,6 +165,10 @@ const POLISH = {
   'ual-walk-formal': straightenBack({ lean: 12, head: 5 }),
   'ual-idle': straightenBack({ lean: 16, head: 2 }),
   'ual-idle-talking': straightenBack({ lean: 16, head: 2 }),
+  'ual-sitting-enter': faceForward('enter'),
+  'ual-sitting-idle': faceForward('seated'),
+  'ual-sitting-talking': faceForward('seated'),
+  'ual-sitting-exit': faceForward('exit'),
 };
 
 /**

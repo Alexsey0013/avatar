@@ -26,6 +26,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **Sitting, the avatar looks ahead, not at the floor** — the sitting clips keep the head 10° down (12–21° while talking) and turned 11° aside. That lasting turn is now taken out when the clip loads, half in the neck and half in the head, so the face points forward on every model (8° above level, as the seated avatar is lower than the camera) while the small head movements stay. Sitting down and standing up blend the correction in and out; the back, arms and hands are as before (`faceForward` in `src/lib/clipPolish.js`).
 - **The Claude window is found again after a restart** — the Claude app now titles its window `My chat — Claude` with a long dash, and only ` - ` was taken for the separator before the app name, so a saved window was lost as soon as the chat changed. Any dash works now.
 - **The face no longer vanishes in a close-up** — with the camera near the head, parts of the avatar could disappear and leave only the hair, because they were culled by the bounds of an earlier pose. Meshes of the avatar are no longer culled.
 - **Picking the same avatar folder again no longer hides the avatar** — Settings → Directories → Avatars → *Change folder* with the folder already in use hid the stage and waited for a model that never reloaded, leaving an empty window until restart. Every pick now rescans the folder, so it also picks up newly added `.vrm` files.
